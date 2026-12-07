@@ -5,5 +5,8 @@ public enum RequestStatus
 {
     Pending,
     Approved,
-    Rejected
+    Rejected,
+    PartiallyFulfilled, // some items issued
+    Fulfilled,          // all items issued
+    Cancelled           // withdrawn by the employee
 }

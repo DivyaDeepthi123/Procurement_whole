@@ -18,6 +18,9 @@ public class PurchaseRequestItem
 
     public int Quantity { get; set; }
 
+    // Units issued to the employee so far; less than Quantity means partially fulfilled.
+    public int QuantityIssued { get; set; } = 0;
+
     [Column(TypeName = "decimal(18,2)")]
     public decimal UnitPrice { get; set; }
 

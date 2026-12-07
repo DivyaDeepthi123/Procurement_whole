@@ -14,14 +14,8 @@ public class Product
     [Required, MaxLength(50)]
     public string SKU { get; set; } = string.Empty;
 
-    [MaxLength(500)]
-    public string? Description { get; set; }
-
     public int CategoryId { get; set; }
     public Category Category { get; set; } = null!;
-
-    public int SupplierId { get; set; }
-    public Supplier Supplier { get; set; } = null!;
 
     [Column(TypeName = "decimal(18,2)")]
     public decimal UnitPrice { get; set; }
@@ -37,4 +31,7 @@ public class Product
 
     public ICollection<PurchaseRequestItem> PurchaseRequestItems { get; set; } = new List<PurchaseRequestItem>();
     public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
+    // Suppliers of this product; the preferred one has IsPreferred = true.
+    public ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
+    public ICollection<PurchaseOrderItem> PurchaseOrderItems { get; set; } = new List<PurchaseOrderItem>();
 }

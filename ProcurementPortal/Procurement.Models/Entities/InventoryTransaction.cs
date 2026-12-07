@@ -20,8 +20,15 @@ public class InventoryTransaction
 
     public int NewQuantity { get; set; }
 
-    public int? ReferenceId { get; set; }
+    // Required for StockIn (the purchase order whose goods were received); null otherwise.
+    public int? PurchaseOrderId { get; set; }
+    public PurchaseOrder? PurchaseOrder { get; set; }
 
+    // Required for StockOut (the purchase request the stock was issued against); null otherwise.
+    public int? PurchaseRequestId { get; set; }
+    public PurchaseRequest? PurchaseRequest { get; set; }
+
+    // Reason for the stock change (e.g. "Delivered by supplier", "Issued to Ravi").
     [MaxLength(300)]
     public string? Remarks { get; set; }
 

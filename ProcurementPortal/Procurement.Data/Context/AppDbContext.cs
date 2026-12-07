@@ -21,6 +21,12 @@ public class AppDbContext : DbContext
     public DbSet<PurchaseRequestItem> PurchaseRequestItems => Set<PurchaseRequestItem>();
     public DbSet<ApprovalHistory> ApprovalHistory => Set<ApprovalHistory>();
     public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
+    public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
+
+    // Roles are seeded with fixed ids: SystemAdmin = 1, InventoryAdmin = 2, Manager = 3, Employee = 4.
+    public static int RoleIdOf(RoleName role) => (int)role + 1;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,14 +44,27 @@ public class AppDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(50)
                 .IsRequired();
+
+            // One row per RoleName, created with the database.
+            entity.HasData(Enum.GetValues<RoleName>()
+                .Select(r => new Role { RoleId = RoleIdOf(r), RoleName = r }));
         });
 
         // 2. Users
         modelBuilder.Entity<User>(entity =>
         {
-            entity.ToTable("Users");
+            // Only the SystemAdmin has no manager; every other user must have one.
+            var systemAdminRoleId = RoleIdOf(RoleName.SystemAdmin);
+            entity.ToTable("Users", t => t.HasCheckConstraint(
+                "CK_Users_Manager",
+                $"([RoleId] = {systemAdminRoleId} AND [ManagerId] IS NULL) OR " +
+                $"([RoleId] <> {systemAdminRoleId} AND [ManagerId] IS NOT NULL)"));
 
             entity.HasIndex(u => u.Email).IsUnique();
+            entity.HasIndex(u => u.Username).IsUnique();
+
+            // DEFAULT 1: new users must replace their generated password.
+            entity.Property(u => u.MustChangePassword).HasDefaultValue(true).HasSentinel(true);
 
             // DEFAULT 1. Sentinel = true so EF still sends an explicit 'false'.
             entity.Property(u => u.IsActive).HasDefaultValue(true).HasSentinel(true);
@@ -53,6 +72,12 @@ public class AppDbContext : DbContext
             entity.HasOne(u => u.Role)
                 .WithMany(r => r.Users)
                 .HasForeignKey(u => u.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // A manager can't be deleted while users still report to them.
+            entity.HasOne(u => u.Manager)
+                .WithMany(m => m.DirectReports)
+                .HasForeignKey(u => u.ManagerId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -89,11 +114,6 @@ public class AppDbContext : DbContext
                 .WithMany(c => c.Products)
                 .HasForeignKey(p => p.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(p => p.Supplier)
-                .WithMany(s => s.Products)
-                .HasForeignKey(p => p.SupplierId)
-                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // 6. PurchaseRequests
@@ -117,6 +137,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PurchaseRequestItem>(entity =>
         {
             entity.ToTable("PurchaseRequestItems");
+
+            entity.Property(i => i.QuantityIssued).HasDefaultValue(0);
 
             // Items belong to their request: deleting a request removes its items.
             entity.HasOne(i => i.PurchaseRequest)
@@ -154,7 +176,14 @@ public class AppDbContext : DbContext
         // 9. InventoryTransactions
         modelBuilder.Entity<InventoryTransaction>(entity =>
         {
-            entity.ToTable("InventoryTransactions");
+            // StockIn  -> PurchaseOrderId required,   PurchaseRequestId null
+            // StockOut -> PurchaseRequestId required, PurchaseOrderId null
+            var stockIn = nameof(TransactionType.StockIn);
+            var stockOut = nameof(TransactionType.StockOut);
+            entity.ToTable("InventoryTransactions", t => t.HasCheckConstraint(
+                "CK_InventoryTransactions_Reference",
+                $"([TransactionType] = N'{stockIn}' AND [PurchaseOrderId] IS NOT NULL AND [PurchaseRequestId] IS NULL) OR " +
+                $"([TransactionType] = N'{stockOut}' AND [PurchaseRequestId] IS NOT NULL AND [PurchaseOrderId] IS NULL)"));
 
             entity.Property(t => t.TransactionType)
                 .HasConversion<string>()
@@ -169,6 +198,80 @@ public class AppDbContext : DbContext
             entity.HasOne(t => t.PerformedByUser)
                 .WithMany(u => u.InventoryTransactions)
                 .HasForeignKey(t => t.PerformedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(t => t.PurchaseOrder)
+                .WithMany(po => po.InventoryTransactions)
+                .HasForeignKey(t => t.PurchaseOrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(t => t.PurchaseRequest)
+                .WithMany(pr => pr.InventoryTransactions)
+                .HasForeignKey(t => t.PurchaseRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 10. ProductSuppliers
+        modelBuilder.Entity<ProductSupplier>(entity =>
+        {
+            entity.ToTable("ProductSuppliers");
+
+            entity.Property(ps => ps.SupplierPrice).IsRequired();
+
+            // DEFAULT 0 / DEFAULT 1 / DEFAULT GETDATE()
+            entity.Property(ps => ps.IsPreferred).HasDefaultValue(false);
+            entity.Property(ps => ps.IsActive).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(ps => ps.CreatedAt).HasDefaultValueSql("GETDATE()");
+
+            entity.HasOne(ps => ps.Product)
+                .WithMany(p => p.ProductSuppliers)
+                .HasForeignKey(ps => ps.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(ps => ps.Supplier)
+                .WithMany(s => s.ProductSuppliers)
+                .HasForeignKey(ps => ps.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 11. PurchaseOrders
+        modelBuilder.Entity<PurchaseOrder>(entity =>
+        {
+            entity.ToTable("PurchaseOrders");
+
+            entity.HasIndex(po => po.OrderNumber).IsUnique();
+
+            entity.Property(po => po.Status)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            entity.HasOne(po => po.Supplier)
+                .WithMany(s => s.PurchaseOrders)
+                .HasForeignKey(po => po.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(po => po.CreatedByUser)
+                .WithMany(u => u.PurchaseOrdersCreated)
+                .HasForeignKey(po => po.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 12. PurchaseOrderItems
+        modelBuilder.Entity<PurchaseOrderItem>(entity =>
+        {
+            entity.ToTable("PurchaseOrderItems");
+
+            entity.Property(i => i.QuantityReceived).HasDefaultValue(0);
+
+            // Items belong to their order: deleting an order removes its items.
+            entity.HasOne(i => i.PurchaseOrder)
+                .WithMany(po => po.Items)
+                .HasForeignKey(i => i.PurchaseOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(i => i.Product)
+                .WithMany(p => p.PurchaseOrderItems)
+                .HasForeignKey(i => i.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
