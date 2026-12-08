@@ -28,6 +28,19 @@ public class PurchaseRequest
 
     public RequestStatus Status { get; set; } = RequestStatus.Pending;
 
+    // Manager who approved or rejected the request (the employee's ManagerId). Null while Pending.
+    public int? ApproverId { get; set; }
+
+    [ForeignKey(nameof(ApproverId))]
+    public User? Approver { get; set; }
+
+    // Approver's reason or notes, e.g. why it was rejected.
+    [MaxLength(500)]
+    public string? ApprovalComments { get; set; }
+
+    // When the request was approved or rejected. Null while Pending.
+    public DateTime? ApprovalDate { get; set; }
+
     [MaxLength(500)]
     public string? Description { get; set; }
 
@@ -35,7 +48,6 @@ public class PurchaseRequest
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<PurchaseRequestItem> Items { get; set; } = new List<PurchaseRequestItem>();
-    public ICollection<ApprovalHistory> ApprovalHistory { get; set; } = new List<ApprovalHistory>();
 
     // Stock-out transactions recorded when items were issued for this request.
     public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();

@@ -49,7 +49,8 @@ public class User
     public ICollection<User> DirectReports { get; set; } = new List<User>();
 
     public ICollection<PurchaseRequest> PurchaseRequests { get; set; } = new List<PurchaseRequest>();
-    public ICollection<ApprovalHistory> ApprovalActions { get; set; } = new List<ApprovalHistory>();
+    // Requests this user approved or rejected as a manager.
+    public ICollection<PurchaseRequest> ApprovedRequests { get; set; } = new List<PurchaseRequest>();
     public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
     public ICollection<PurchaseOrder> PurchaseOrdersCreated { get; set; } = new List<PurchaseOrder>();
 }

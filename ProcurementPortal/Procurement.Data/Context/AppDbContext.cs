@@ -19,14 +19,13 @@ public class AppDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<PurchaseRequestItem> PurchaseRequestItems => Set<PurchaseRequestItem>();
-    public DbSet<ApprovalHistory> ApprovalHistory => Set<ApprovalHistory>();
     public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
     public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
 
-    // Roles are seeded with fixed ids: SystemAdmin = 1, InventoryAdmin = 2, Manager = 3, Employee = 4.
-    public static int RoleIdOf(RoleName role) => (int)role + 1;
+    // A role's RoleId is the number set on its RoleName enum value (SystemAdmin = 1, ... Employee = 4).
+    public static int RoleIdOf(RoleName role) => (int)role;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +38,9 @@ public class AppDbContext : DbContext
             var allowedRoles = string.Join(", ", Enum.GetNames<RoleName>().Select(n => $"N'{n}'"));
             entity.ToTable("Roles", t => t.HasCheckConstraint(
                 "CK_Roles_RoleName", $"[RoleName] IN ({allowedRoles})"));
+
+            // Not IDENTITY: role ids are set manually from the RoleName enum.
+            entity.Property(r => r.RoleId).ValueGeneratedNever();
 
             entity.Property(r => r.RoleName)
                 .HasConversion<string>()
@@ -87,8 +89,6 @@ public class AppDbContext : DbContext
             entity.ToTable("Categories");
 
             entity.HasIndex(c => c.CategoryName).IsUnique();
-
-            entity.Property(c => c.IsActive).HasDefaultValue(true).HasSentinel(true);
         });
 
         // 4. Suppliers
@@ -119,7 +119,14 @@ public class AppDbContext : DbContext
         // 6. PurchaseRequests
         modelBuilder.Entity<PurchaseRequest>(entity =>
         {
-            entity.ToTable("PurchaseRequests");
+            // Pending (or cancelled before review): no approval details.
+            // Reviewed (approved, rejected, fulfilled, ...): approver and date are both set.
+            var pending = nameof(RequestStatus.Pending);
+            var cancelled = nameof(RequestStatus.Cancelled);
+            entity.ToTable("PurchaseRequests", t => t.HasCheckConstraint(
+                "CK_PurchaseRequests_Approval",
+                $"([ApproverId] IS NULL AND [ApprovalDate] IS NULL AND [Status] IN (N'{pending}', N'{cancelled}')) OR " +
+                $"([ApproverId] IS NOT NULL AND [ApprovalDate] IS NOT NULL AND [Status] <> N'{pending}')"));
 
             entity.HasIndex(pr => pr.RequestNumber).IsUnique();
 
@@ -130,6 +137,11 @@ public class AppDbContext : DbContext
             entity.HasOne(pr => pr.Employee)
                 .WithMany(u => u.PurchaseRequests)
                 .HasForeignKey(pr => pr.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(pr => pr.Approver)
+                .WithMany(u => u.ApprovedRequests)
+                .HasForeignKey(pr => pr.ApproverId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -152,28 +164,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 8. ApprovalHistory
-        modelBuilder.Entity<ApprovalHistory>(entity =>
-        {
-            entity.ToTable("ApprovalHistory");
-
-            entity.Property(a => a.Action)
-                .HasConversion<string>()
-                .HasMaxLength(30)
-                .IsRequired();
-
-            entity.HasOne(a => a.PurchaseRequest)
-                .WithMany(pr => pr.ApprovalHistory)
-                .HasForeignKey(a => a.RequestId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(a => a.Approver)
-                .WithMany(u => u.ApprovalActions)
-                .HasForeignKey(a => a.ApproverId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // 9. InventoryTransactions
+        // 8. InventoryTransactions
         modelBuilder.Entity<InventoryTransaction>(entity =>
         {
             // StockIn  -> PurchaseOrderId required,   PurchaseRequestId null
@@ -211,7 +202,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 10. ProductSuppliers
+        // 9. ProductSuppliers
         modelBuilder.Entity<ProductSupplier>(entity =>
         {
             entity.ToTable("ProductSuppliers");
@@ -234,7 +225,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 11. PurchaseOrders
+        // 10. PurchaseOrders
         modelBuilder.Entity<PurchaseOrder>(entity =>
         {
             entity.ToTable("PurchaseOrders");
@@ -256,7 +247,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 12. PurchaseOrderItems
+        // 11. PurchaseOrderItems
         modelBuilder.Entity<PurchaseOrderItem>(entity =>
         {
             entity.ToTable("PurchaseOrderItems");
