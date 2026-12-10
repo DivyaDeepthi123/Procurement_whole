@@ -15,11 +15,13 @@ public class Product
     public string SKU { get; set; } = string.Empty;
 
     public int CategoryId { get; set; }
+    [ForeignKey(nameof(CategoryId))]
     public Category Category { get; set; } = null!;
 
-    [Column(TypeName = "decimal(18,2)")]
-    public decimal UnitPrice { get; set; }
+    // No price here: employees see each supplier's offered price (ProductSupplier.SupplierPrice).
 
+    // Current stock: kept in step with InventoryTransactions (each one records PreviousQuantity and Quantity).
+    [Required]
     public int AvailableQuantity { get; set; } = 0;
 
     public int ReorderLevel { get; set; } = 10;

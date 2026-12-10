@@ -162,6 +162,18 @@ public class AppDbContext : DbContext
                 .WithMany(p => p.PurchaseRequestItems)
                 .HasForeignKey(i => i.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.Supplier)
+                .WithMany(s => s.PurchaseRequestItems)
+                .HasForeignKey(i => i.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // The chosen supplier must actually offer this product.
+            entity.HasOne(i => i.ProductSupplier)
+                .WithMany(ps => ps.PurchaseRequestItems)
+                .HasForeignKey(i => new { i.ProductId, i.SupplierId })
+                .HasPrincipalKey(ps => new { ps.ProductId, ps.SupplierId })
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // 8. InventoryTransactions
@@ -206,6 +218,15 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ProductSupplier>(entity =>
         {
             entity.ToTable("ProductSuppliers");
+
+            // One offer per supplier per product; also the key request items point at.
+            entity.HasAlternateKey(ps => new { ps.ProductId, ps.SupplierId });
+
+            // At most one preferred supplier per product.
+            entity.HasIndex(ps => ps.ProductId)
+                .IsUnique()
+                .HasFilter("[IsPreferred] = 1")
+                .HasDatabaseName("IX_ProductSuppliers_ProductId_Preferred");
 
             entity.Property(ps => ps.SupplierPrice).IsRequired();
 

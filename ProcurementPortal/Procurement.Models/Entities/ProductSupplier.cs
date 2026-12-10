@@ -3,17 +3,21 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Procurement.Models.Entities;
 
+// A supplier's offer for a product. (ProductId, SupplierId) is unique: one offer per supplier per product.
 public class ProductSupplier
 {
     [Key]
     public int ProductSupplierId { get; set; }
 
     public int ProductId { get; set; }
+    [ForeignKey(nameof(ProductId))]
     public Product Product { get; set; } = null!;
 
     public int SupplierId { get; set; }
+    [ForeignKey(nameof(SupplierId))]
     public Supplier Supplier { get; set; } = null!;
 
+    // Price per unit offered by the supplier; shown to employees when they raise a request.
     [Column(TypeName = "decimal(18,2)")]
     public decimal SupplierPrice { get; set; }
 
@@ -22,4 +26,7 @@ public class ProductSupplier
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }
+
+    // Request lines that chose this offer.
+    public ICollection<PurchaseRequestItem> PurchaseRequestItems { get; set; } = new List<PurchaseRequestItem>();
 }

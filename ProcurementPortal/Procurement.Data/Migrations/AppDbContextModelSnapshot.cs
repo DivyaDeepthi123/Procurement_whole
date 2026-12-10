@@ -51,9 +51,6 @@ namespace Procurement.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TransactionId"));
 
-                    b.Property<int>("NewQuantity")
-                        .HasColumnType("int");
-
                     b.Property<int>("PerformedBy")
                         .HasColumnType("int");
 
@@ -139,9 +136,6 @@ namespace Procurement.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal>("UnitPrice")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -189,7 +183,10 @@ namespace Procurement.Data.Migrations
 
                     b.HasKey("ProductSupplierId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProductSuppliers_ProductId_Preferred")
+                        .HasFilter("[IsPreferred] = 1");
 
                     b.HasIndex("SupplierId");
 
@@ -209,12 +206,6 @@ namespace Procurement.Data.Migrations
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
-
-                    b.Property<DateOnly?>("ExpectedDeliveryDate")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime>("OrderDate")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()
@@ -371,6 +362,9 @@ namespace Procurement.Data.Migrations
                     b.Property<int>("RequestId")
                         .HasColumnType("int");
 
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("TotalPrice")
                         .HasColumnType("decimal(18,2)");
 
@@ -379,9 +373,11 @@ namespace Procurement.Data.Migrations
 
                     b.HasKey("RequestItemId");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("RequestId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("ProductId", "SupplierId");
 
                     b.ToTable("PurchaseRequestItems", (string)null);
                 });
@@ -673,9 +669,26 @@ namespace Procurement.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Procurement.Models.Entities.Supplier", "Supplier")
+                        .WithMany("PurchaseRequestItems")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Procurement.Models.Entities.ProductSupplier", "ProductSupplier")
+                        .WithMany("PurchaseRequestItems")
+                        .HasForeignKey("ProductId", "SupplierId")
+                        .HasPrincipalKey("ProductId", "SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Product");
 
+                    b.Navigation("ProductSupplier");
+
                     b.Navigation("PurchaseRequest");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("Procurement.Models.Entities.User", b =>
@@ -712,6 +725,11 @@ namespace Procurement.Data.Migrations
                     b.Navigation("PurchaseRequestItems");
                 });
 
+            modelBuilder.Entity("Procurement.Models.Entities.ProductSupplier", b =>
+                {
+                    b.Navigation("PurchaseRequestItems");
+                });
+
             modelBuilder.Entity("Procurement.Models.Entities.PurchaseOrder", b =>
                 {
                     b.Navigation("InventoryTransactions");
@@ -736,6 +754,8 @@ namespace Procurement.Data.Migrations
                     b.Navigation("ProductSuppliers");
 
                     b.Navigation("PurchaseOrders");
+
+                    b.Navigation("PurchaseRequestItems");
                 });
 
             modelBuilder.Entity("Procurement.Models.Entities.User", b =>

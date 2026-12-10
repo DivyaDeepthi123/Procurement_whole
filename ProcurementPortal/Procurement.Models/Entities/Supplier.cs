@@ -28,4 +28,5 @@ public class Supplier
 
     public ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
     public ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
+    public ICollection<PurchaseRequestItem> PurchaseRequestItems { get; set; } = new List<PurchaseRequestItem>();
 }

@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Procurement.Data.Context;
+using Procurement.Data.Repositories;
 using Procurement.Data.Seed;
+using Microsoft.AspNetCore.Authentication.JwtBearer;   
+using Microsoft.Identity.Web;                          
 
 // Load .env (searched upward from the working directory) into environment variables,
 // before the builder reads configuration. Real environment variables take precedence.
@@ -15,7 +18,12 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
+// Repositories and IUnitOfWork (Procurement.Data/Repositories).
+builder.Services.AddRepositories();
+
 builder.Services.AddControllersWithViews();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
 var app = builder.Build();
 
@@ -39,7 +47,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

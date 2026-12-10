@@ -31,6 +31,7 @@ public class User
     public bool MustChangePassword { get; set; } = true;
 
     public int RoleId { get; set; }
+    [ForeignKey(nameof(RoleId))]
     public Role Role { get; set; } = null!;
 
     // Required for everyone except the SystemAdmin:

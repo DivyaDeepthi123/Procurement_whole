@@ -15,19 +15,14 @@ public class PurchaseOrder
     public string OrderNumber { get; set; } = string.Empty;
 
     public int SupplierId { get; set; }
+    [ForeignKey(nameof(SupplierId))]
     public Supplier Supplier { get; set; } = null!;
-
-    // Date when the order was placed with the supplier.
-    public DateTime OrderDate { get; set; }
-
-    // Date the supplier promised to deliver.
-    public DateOnly? ExpectedDeliveryDate { get; set; }
 
     // Sum of Items' TotalPrice.
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalAmount { get; set; }
 
-    public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Draft;
+    public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Ordered;
 
     // Procurement user who created the order.
     public int CreatedBy { get; set; }
@@ -35,6 +30,7 @@ public class PurchaseOrder
     [ForeignKey(nameof(CreatedBy))]
     public User CreatedByUser { get; set; } = null!;
 
+    // When the order was created; since orders start as Ordered, this is also the order date.
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 

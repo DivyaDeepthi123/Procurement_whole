@@ -10,9 +10,11 @@ public class PurchaseOrderItem
     public int OrderItemId { get; set; }
 
     public int PurchaseOrderId { get; set; }
+    [ForeignKey(nameof(PurchaseOrderId))]
     public PurchaseOrder PurchaseOrder { get; set; } = null!;
 
     public int ProductId { get; set; }
+    [ForeignKey(nameof(ProductId))]
     public Product Product { get; set; } = null!;
 
     public int QuantityOrdered { get; set; }

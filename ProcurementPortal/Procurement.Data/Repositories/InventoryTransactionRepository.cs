@@ -1,0 +1,54 @@
+using Microsoft.EntityFrameworkCore;
+using Procurement.Data.Context;
+using Procurement.Data.Repositories.Interfaces;
+using Procurement.Models.Entities;
+using Procurement.Models.Enums;
+
+namespace Procurement.Data.Repositories;
+
+public class InventoryTransactionRepository : Repository<InventoryTransaction>, IInventoryTransactionRepository
+{
+    public InventoryTransactionRepository(AppDbContext context) : base(context) { }
+
+    public Task<List<InventoryTransaction>> GetByProductAsync(int productId) =>
+        DbSet.AsNoTracking()
+             .Include(t => t.PerformedByUser)
+             .Where(t => t.ProductId == productId)
+             .OrderByDescending(t => t.TransactionDate)
+             .ToListAsync();
+
+    public Task<List<InventoryTransaction>> GetFilteredAsync(TransactionType? type = null, DateTime? from = null, DateTime? to = null)
+    {
+        var query = DbSet.AsNoTracking()
+                         .Include(t => t.Product)
+                         .Include(t => t.PerformedByUser)
+                         .AsQueryable();
+
+        if (type.HasValue)
+            query = query.Where(t => t.TransactionType == type.Value);
+
+        if (from.HasValue)
+            query = query.Where(t => t.TransactionDate >= from.Value);
+
+        if (to.HasValue)
+            query = query.Where(t => t.TransactionDate <= to.Value);
+
+        return query.OrderByDescending(t => t.TransactionDate).ToListAsync();
+    }
+
+    public Task<List<InventoryTransaction>> GetByPurchaseOrderAsync(int purchaseOrderId) =>
+        DbSet.AsNoTracking()
+             .Include(t => t.Product)
+             .Include(t => t.PerformedByUser)
+             .Where(t => t.PurchaseOrderId == purchaseOrderId)
+             .OrderByDescending(t => t.TransactionDate)
+             .ToListAsync();
+
+    public Task<List<InventoryTransaction>> GetByPurchaseRequestAsync(int purchaseRequestId) =>
+        DbSet.AsNoTracking()
+             .Include(t => t.Product)
+             .Include(t => t.PerformedByUser)
+             .Where(t => t.PurchaseRequestId == purchaseRequestId)
+             .OrderByDescending(t => t.TransactionDate)
+             .ToListAsync();
+}

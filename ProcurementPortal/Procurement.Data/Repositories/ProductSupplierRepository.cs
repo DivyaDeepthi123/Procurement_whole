@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using Procurement.Data.Context;
+using Procurement.Data.Repositories.Interfaces;
+using Procurement.Models.Entities;
+
+namespace Procurement.Data.Repositories;
+
+public class ProductSupplierRepository : Repository<ProductSupplier>, IProductSupplierRepository
+{
+    public ProductSupplierRepository(AppDbContext context) : base(context) { }
+
+    public Task<ProductSupplier?> GetOfferAsync(int productId, int supplierId) =>
+        DbSet.FirstOrDefaultAsync(ps => ps.ProductId == productId && ps.SupplierId == supplierId);
+
+    public Task<List<ProductSupplier>> GetActiveOffersForProductAsync(int productId) =>
+        DbSet.AsNoTracking()
+             .Include(ps => ps.Supplier)
+             .Where(ps => ps.ProductId == productId && ps.IsActive && ps.Supplier.IsActive)
+             .OrderByDescending(ps => ps.IsPreferred)
+             .ThenBy(ps => ps.SupplierPrice)
+             .ToListAsync();
+
+    public Task<ProductSupplier?> GetPreferredOfferAsync(int productId) =>
+        DbSet.AsNoTracking()
+             .Include(ps => ps.Supplier)
+             .FirstOrDefaultAsync(ps => ps.ProductId == productId && ps.IsPreferred);
+
+    public Task<List<ProductSupplier>> GetBySupplierAsync(int supplierId) =>
+        DbSet.AsNoTracking()
+             .Include(ps => ps.Product)
+             .Where(ps => ps.SupplierId == supplierId)
+             .OrderBy(ps => ps.Product.ProductName)
+             .ToListAsync();
+
+    public Task<List<ProductSupplier>> GetPreferredOffersToClearAsync(int productId, int exceptSupplierId) =>
+        DbSet.Where(ps => ps.ProductId == productId && ps.IsPreferred && ps.SupplierId != exceptSupplierId)
+             .ToListAsync();
+}
