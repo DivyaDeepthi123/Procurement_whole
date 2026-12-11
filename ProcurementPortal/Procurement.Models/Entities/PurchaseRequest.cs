@@ -16,8 +16,6 @@ public class PurchaseRequest
 
     [ForeignKey(nameof(EmployeeId))]
     public User Employee { get; set; } = null!;
-    // Date when the request was raised.
-    public DateTime RequestDate { get; set; }
 
     // Date by which the employee needs the items delivered.
     public DateOnly RequiredDate { get; set; }
@@ -37,9 +35,6 @@ public class PurchaseRequest
     // Approver's reason or notes, e.g. why it was rejected.
     [MaxLength(500)]
     public string? ApprovalComments { get; set; }
-
-    // When the request was approved or rejected. Null while Pending.
-    public DateTime? ApprovalDate { get; set; }
 
     [MaxLength(500)]
     public string? Description { get; set; }

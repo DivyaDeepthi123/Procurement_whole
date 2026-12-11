@@ -19,8 +19,6 @@ public class PurchaseOrderItem
 
     public int QuantityOrdered { get; set; }
 
-    // Units delivered so far; less than QuantityOrdered means a partial delivery.
-    public int QuantityReceived { get; set; } = 0;
 
     // Agreed price per unit (taken from ProductSupplier.SupplierPrice when ordering).
     [Column(TypeName = "decimal(18,2)")]

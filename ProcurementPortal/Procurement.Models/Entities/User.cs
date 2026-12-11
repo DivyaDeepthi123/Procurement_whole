@@ -13,7 +13,7 @@ public class User
 
     [Required, MaxLength(50)]
     public string LastName { get; set; } = string.Empty;
-    //This is for Readaability purpose. Database doesn't contain this field
+    //This is for Readability purpose. Database doesn't contain this field
     [NotMapped]
     public string FullName => $"{FirstName} {LastName}";
 

@@ -125,8 +125,8 @@ public class AppDbContext : DbContext
             var cancelled = nameof(RequestStatus.Cancelled);
             entity.ToTable("PurchaseRequests", t => t.HasCheckConstraint(
                 "CK_PurchaseRequests_Approval",
-                $"([ApproverId] IS NULL AND [ApprovalDate] IS NULL AND [Status] IN (N'{pending}', N'{cancelled}')) OR " +
-                $"([ApproverId] IS NOT NULL AND [ApprovalDate] IS NOT NULL AND [Status] <> N'{pending}')"));
+                $"([ApproverId] IS NULL AND [Status] IN (N'{pending}', N'{cancelled}')) OR " +
+                $"([ApproverId] IS NOT NULL AND [Status] <> N'{pending}')"));
 
             entity.HasIndex(pr => pr.RequestNumber).IsUnique();
 
@@ -272,8 +272,6 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PurchaseOrderItem>(entity =>
         {
             entity.ToTable("PurchaseOrderItems");
-
-            entity.Property(i => i.QuantityReceived).HasDefaultValue(0);
 
             // Items belong to their order: deleting an order removes its items.
             entity.HasOne(i => i.PurchaseOrder)

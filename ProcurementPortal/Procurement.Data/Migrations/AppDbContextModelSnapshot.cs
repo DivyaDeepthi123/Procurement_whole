@@ -255,11 +255,6 @@ namespace Procurement.Data.Migrations
                     b.Property<int>("QuantityOrdered")
                         .HasColumnType("int");
 
-                    b.Property<int>("QuantityReceived")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
                     b.Property<decimal>("TotalPrice")
                         .HasColumnType("decimal(18,2)");
 
@@ -287,9 +282,6 @@ namespace Procurement.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<DateTime?>("ApprovalDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<int?>("ApproverId")
                         .HasColumnType("int");
 
@@ -305,9 +297,6 @@ namespace Procurement.Data.Migrations
 
                     b.Property<decimal>("EstimatedTotal")
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("RequestDate")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("RequestNumber")
                         .IsRequired()
@@ -336,7 +325,7 @@ namespace Procurement.Data.Migrations
 
                     b.ToTable("PurchaseRequests", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PurchaseRequests_Approval", "([ApproverId] IS NULL AND [ApprovalDate] IS NULL AND [Status] IN (N'Pending', N'Cancelled')) OR ([ApproverId] IS NOT NULL AND [ApprovalDate] IS NOT NULL AND [Status] <> N'Pending')");
+                            t.HasCheckConstraint("CK_PurchaseRequests_Approval", "([ApproverId] IS NULL AND [Status] IN (N'Pending', N'Cancelled')) OR ([ApproverId] IS NOT NULL AND [Status] <> N'Pending')");
                         });
                 });
 

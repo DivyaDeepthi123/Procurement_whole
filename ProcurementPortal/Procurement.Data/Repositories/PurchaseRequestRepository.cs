@@ -43,7 +43,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
         DbSet.AsNoTracking()
              .Include(pr => pr.Employee)
              .Where(pr => pr.ApproverId == approverId)
-             .OrderByDescending(pr => pr.ApprovalDate)
+             .OrderByDescending(pr => pr.UpdatedAt)
              .ToListAsync();
 
     public Task<List<PurchaseRequest>> GetApprovedAwaitingIssueAsync() =>
@@ -53,7 +53,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .AsSplitQuery()
              .Where(pr => pr.Status == RequestStatus.Approved
                           && pr.Items.Any(i => i.QuantityIssued < i.Quantity))
-             .OrderBy(pr => pr.ApprovalDate)
+             .OrderBy(pr => pr.UpdatedAt)
              .ToListAsync();
 
     // Numbers are zero-padded (PR-2026-0001), so the string order is also the numeric order.

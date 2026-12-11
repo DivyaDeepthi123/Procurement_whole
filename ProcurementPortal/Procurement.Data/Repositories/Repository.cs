@@ -31,8 +31,4 @@ public class Repository<T> : IRepository<T> where T : class
     public async Task AddAsync(T entity) => await DbSet.AddAsync(entity);
 
     public Task AddRangeAsync(IEnumerable<T> entities) => DbSet.AddRangeAsync(entities);
-
-    public void Update(T entity) => DbSet.Update(entity);
-
-    public void Remove(T entity) => DbSet.Remove(entity);
 }

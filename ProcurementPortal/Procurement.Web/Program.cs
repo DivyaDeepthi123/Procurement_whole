@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Procurement.Business;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories;
 using Procurement.Data.Seed;
@@ -20,6 +21,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Repositories and IUnitOfWork (Procurement.Data/Repositories).
 builder.Services.AddRepositories();
+
+// Business services (Procurement.Business/Services).
+builder.Services.AddBusinessServices();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

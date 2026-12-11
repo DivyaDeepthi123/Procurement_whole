@@ -18,8 +18,8 @@ public interface IRepository<T> where T : class
 
     Task AddAsync(T entity);
     Task AddRangeAsync(IEnumerable<T> entities);
-    void Update(T entity);
 
-    // Hard delete. Users, products and suppliers should be deactivated (IsActive = false) instead.
-    void Remove(T entity);
+    // No Update: load the entity with GetByIdAsync (tracked), change its properties, then call
+    // IUnitOfWork.SaveChangesAsync. EF writes only the columns that changed.
+    // No Remove: the application never deletes rows. Records are deactivated (IsActive = false) instead.
 }
