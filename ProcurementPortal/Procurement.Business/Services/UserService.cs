@@ -5,12 +5,13 @@ using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
 using Procurement.Models.DTOs;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Business.Services;
 
 public class UserService : IUserService
 {
+    private const int NameMaxLength = 50;
+
     private readonly IUnitOfWork _uow;
     private readonly IPasswordHasher<User> _passwordHasher;
 
@@ -20,31 +21,76 @@ public class UserService : IUserService
         _passwordHasher = passwordHasher;
     }
 
-    // All users with their Role and Manager.
-    public Task<List<User>> GetAllAsync() => _uow.Users.GetAllWithDetailsAsync();
+    // ================================================================ Every user
 
-    public Task<User?> GetByIdAsync(int userId) => _uow.Users.GetWithDetailsAsync(userId);
-
-    public async Task<UserCreatedResponseDto> CreateAsync(UserRequestDto dto)
+    public async Task<UserDto.Response> GetMyProfileAsync(int actorId)
     {
-        if (dto.Role == RoleName.SystemAdmin)
+        var actor = await GetActorAsync(actorId);
+        return UserDto.Response.From(actor);
+    }
+
+    public async Task<UserDto.Response> UpdateMyProfileAsync(int actorId, UserDto.UpdateDTO dto)
+    {
+        var actor = await GetActorAsync(actorId);
+
+        await ApplyUpdateAsync(actor, dto);
+        await _uow.SaveChangesAsync();
+
+        return UserDto.Response.From(actor);
+    }
+
+    // ================================================================ Manager
+
+    public async Task<List<UserDto.Response>> GetMyTeamAsync(int actorId)
+    {
+        var manager = await GetActorInRoleAsync(actorId, "Manager");
+        var team = await _uow.Users.GetDirectReportsAsync(manager.UserId);
+        return team.Where(u => RoleOf(u) == "Employee")
+                   .Select(u => UserDto.Response.From(u, manager.FullName))
+                   .ToList();
+    }
+
+    public async Task<UserDto.Response> UpdateTeamMemberAsync(int actorId, int targetId, UserDto.UpdateDTO dto)
+    {
+        var manager = await GetActorInRoleAsync(actorId, "Manager");
+        var employee = await GetUserAsync(targetId);
+
+        if (!IsOwnEmployee(manager, employee))
+            throw new UnauthorizedAccessException("You can only edit employees in your own team.");
+
+        await ApplyUpdateAsync(employee, dto);
+        await _uow.SaveChangesAsync();
+
+        return UserDto.Response.From(employee);
+    }
+
+    // ================================================================ SystemAdmin
+
+    public async Task<UserDto.Created> CreateUserAsync(int actorId, UserDto.Save dto)
+    {
+        var admin = await GetActorInRoleAsync(actorId, "SystemAdmin");
+
+        var roleEntity = await GetRoleAsync(dto.RoleId);
+        var role = roleEntity.RoleName;
+        if (role == "SystemAdmin")
             throw new InvalidOperationException("A SystemAdmin can't be created; there is only one.");
 
-        // Managers and InventoryAdmins report to the SystemAdmin; Employees to the manager chosen.
-        var managerId = dto.ManagerId;
-        if (dto.Role is RoleName.Manager or RoleName.InventoryAdmin)
-        {
-            var systemAdmin = (await _uow.Users.GetActiveByRoleAsync(RoleName.SystemAdmin)).First();
-            managerId = systemAdmin.UserId;
-        }
+        var firstName = CleanName(dto.FirstName, "First name");
+        var lastName = CleanName(dto.LastName, "Last name");
+        var email = NormalizeEmail(dto.Email);
+
+        if (await _uow.Users.EmailExistsAsync(email))
+            throw new InvalidOperationException($"A user with the email '{email}' already exists.");
+
+        var managerId = await ResolveManagerIdAsync(role, dto.ManagerId, admin, targetId: null);
 
         var user = new User
         {
-            FirstName = dto.FirstName.Trim(),
-            LastName = dto.LastName.Trim(),
-            Email = dto.Email.Trim().ToLowerInvariant(),
-            Username = await GenerateUsernameAsync(dto.FirstName.Trim(), dto.LastName.Trim()),
-            RoleId = AppDbContext.RoleIdOf(dto.Role),
+            FirstName = firstName,
+            LastName = lastName,
+            Email = email,
+            Username = await GenerateUsernameAsync(firstName, lastName),
+            RoleId = roleEntity.RoleId,
             ManagerId = managerId,
             MustChangePassword = true,
             IsActive = true,
@@ -57,14 +103,256 @@ public class UserService : IUserService
         await _uow.Users.AddAsync(user);
         await _uow.SaveChangesAsync();
 
-        return new UserCreatedResponseDto
+        var created = await GetUserAsync(user.UserId);  // reload so Manager is loaded
+        return new UserDto.Created
         {
-            UserId = user.UserId,
-            FullName = user.FullName,
-            Role = dto.Role,
-            Username = user.Username,
+            UserId = created.UserId,
+            FirstName = created.FirstName,
+            LastName = created.LastName,
+            Username = created.Username,
+            Email = created.Email,
+            RoleId = created.RoleId,
+            RoleName = role,
+            ManagerId = created.ManagerId,
+            ManagerName = created.Manager?.FullName,
+            IsActive = created.IsActive,
+            MustChangePassword = created.MustChangePassword,
+            CreatedAt = created.CreatedAt,
             TemporaryPassword = password
         };
+    }
+
+    public async Task<List<UserDto.Response>> GetAllUsersAsync(int actorId, string? search = null, int? roleId = null, bool? isActive = null)
+    {
+        await GetActorInRoleAsync(actorId, "SystemAdmin");
+
+        IEnumerable<User> users = await _uow.Users.GetAllWithDetailsAsync();
+
+        if (roleId.HasValue)
+            users = users.Where(u => u.RoleId == roleId.Value);
+
+        if (isActive.HasValue)
+            users = users.Where(u => u.IsActive == isActive.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            users = users.Where(u =>
+                u.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                u.Username.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return users.Select(u => UserDto.Response.From(u)).ToList();
+    }
+
+    public async Task<UserDto.Response> GetUserByIdAsync(int actorId, int targetId)
+    {
+        await GetActorInRoleAsync(actorId, "SystemAdmin");
+        var user = await GetUserAsync(targetId);
+        return UserDto.Response.From(user);
+    }
+
+    public async Task<UserDto.Response> UpdateUserAsync(int actorId, int targetId, UserDto.Save dto)
+    {
+        var admin = await GetActorInRoleAsync(actorId, "SystemAdmin");
+        var user = await GetUserAsync(targetId);
+
+        var currentRole = RoleOf(user);
+        var newRoleEntity = await GetRoleAsync(dto.RoleId);
+        var newRole = newRoleEntity.RoleName;
+        var email = NormalizeEmail(dto.Email);
+
+        if (await _uow.Users.EmailExistsAsync(email, excludeUserId: targetId))
+            throw new InvalidOperationException($"A user with the email '{email}' already exists.");
+
+        if (currentRole == "SystemAdmin")
+        {
+            // The SystemAdmin keeps their role and has no manager; only name and email can change.
+            if (newRole != "SystemAdmin")
+                throw new InvalidOperationException("The SystemAdmin's role can't be changed.");
+        }
+        else
+        {
+            if (newRole == "SystemAdmin")
+                throw new InvalidOperationException("A user can't be made SystemAdmin; there is only one.");
+
+            // A Manager moved to another role would leave their employees without a manager.
+            if (currentRole == "Manager" && newRole != "Manager"
+                && await HasActiveEmployeesAsync(targetId))
+                throw new InvalidOperationException(
+                    $"{user.FullName} still has active employees. Reassign them to another manager first.");
+
+            var managerId = await ResolveManagerIdAsync(newRole, dto.ManagerId, admin, targetId);
+            user.RoleId = newRoleEntity.RoleId;
+            user.Role = newRoleEntity;
+            user.ManagerId = managerId;
+        }
+
+        user.FirstName = CleanName(dto.FirstName, "First name");
+        user.LastName = CleanName(dto.LastName, "Last name");
+        user.Email = email;
+        user.UpdatedAt = DateTime.Now;
+        await _uow.SaveChangesAsync();
+
+        // Reload so Role and Manager reflect the changes.
+        return UserDto.Response.From(await GetUserAsync(targetId));
+    }
+
+    // ================================================================ Deactivate / Reactivate
+
+    public async Task DeactivateUserAsync(int actorId, int targetId)
+    {
+        var actor = await GetActorAsync(actorId);
+        var user = await GetUserAsync(targetId);
+
+        EnsureCanChangeStatus(actor, user, "deactivate");
+
+        if (!user.IsActive)
+            return;
+
+        if (RoleOf(user) == "Manager" && await HasActiveEmployeesAsync(targetId))
+            throw new InvalidOperationException(
+                $"{user.FullName} still has active employees. Reassign them to another manager before deactivating.");
+
+        user.IsActive = false;
+        user.UpdatedAt = DateTime.Now;
+        await _uow.SaveChangesAsync();
+    }
+
+    public async Task ReactivateUserAsync(int actorId, int targetId)
+    {
+        var actor = await GetActorAsync(actorId);
+        var user = await GetUserAsync(targetId);
+
+        EnsureCanChangeStatus(actor, user, "reactivate");
+
+        if (user.IsActive)
+            return;
+
+        // An Employee must report to an active Manager.
+        var manager = user.ManagerId is null ? null : await _uow.Users.GetWithDetailsAsync(user.ManagerId.Value);
+        if (RoleOf(user) == "Employee"
+            && (manager is null || !manager.IsActive || RoleOf(manager) != "Manager"))
+            throw new InvalidOperationException(
+                $"{user.FullName}'s manager is not an active Manager. Assign an active manager first.");
+
+        user.IsActive = true;
+        user.UpdatedAt = DateTime.Now;
+        await _uow.SaveChangesAsync();
+    }
+
+    // ================================================================ Permission checks
+
+    // The user's role name, e.g. "Manager". The user must be loaded with Role.
+    private static string RoleOf(User user) => user.Role.RoleName;
+
+    // The logged-in user (tracked, with Role and Manager). Unknown or deactivated users can do nothing,
+    // even if they still have a session from before they were deactivated.
+    private async Task<User> GetActorAsync(int actorId)
+    {
+        var actor = await _uow.Users.GetWithDetailsAsync(actorId);
+        if (actor is null || !actor.IsActive)
+            throw new UnauthorizedAccessException("Your account is not active.");
+        return actor;
+    }
+
+    private async Task<User> GetActorInRoleAsync(int actorId, string role)
+    {
+        var actor = await GetActorAsync(actorId);
+        if (RoleOf(actor) != role)
+            throw new UnauthorizedAccessException($"Only a {role} can perform this action.");
+        return actor;
+    }
+
+    // Tracked, with Role and Manager.
+    private async Task<User> GetUserAsync(int userId) =>
+        await _uow.Users.GetWithDetailsAsync(userId)
+        ?? throw new KeyNotFoundException($"User {userId} was not found.");
+
+    private static bool IsOwnEmployee(User manager, User target) =>
+        RoleOf(target) == "Employee" && target.ManagerId == manager.UserId;
+
+    //   SystemAdmin -> any Manager, Employee or InventoryAdmin
+    //   Manager     -> only Employees whose ManagerId is the manager
+    //   Nobody      -> themselves or a SystemAdmin
+    private static void EnsureCanChangeStatus(User actor, User target, string action)
+    {
+        if (target.UserId == actor.UserId)
+            throw new InvalidOperationException($"You can't {action} yourself.");
+
+        if (RoleOf(target) == "SystemAdmin")
+            throw new InvalidOperationException($"A SystemAdmin can't be {action}d.");
+
+        var allowed = RoleOf(actor) switch
+        {
+            "SystemAdmin" => true,
+            "Manager" => IsOwnEmployee(actor, target),
+            _ => false
+        };
+
+        if (!allowed)
+            throw new UnauthorizedAccessException($"You are not allowed to {action} this user.");
+    }
+
+    private Task<bool> HasActiveEmployeesAsync(int managerId) =>
+        _uow.Users.AnyAsync(u => u.ManagerId == managerId && u.IsActive);
+
+    // Who a user reports to (matches the CK_Users_Manager constraint):
+    //   Employee -> an active Manager (required);  Manager / InventoryAdmin -> the SystemAdmin.
+    private async Task<int> ResolveManagerIdAsync(string role, int? requestedManagerId, User admin, int? targetId)
+    {
+        if (role is "Manager" or "InventoryAdmin")
+            return admin.UserId;
+
+        if (requestedManagerId is null)
+            throw new InvalidOperationException("An employee must have a manager.");
+
+        if (requestedManagerId == targetId)
+            throw new InvalidOperationException("A user can't be their own manager.");
+
+        var manager = await _uow.Users.GetWithDetailsAsync(requestedManagerId.Value);
+        if (manager is null || !manager.IsActive || RoleOf(manager) != "Manager")
+            throw new InvalidOperationException("The selected manager must be an active user with the Manager role.");
+
+        return manager.UserId;
+    }
+
+    // ================================================================ Helpers
+
+    // Name and email: the fields every UserDto.Update carries. Email must stay unique.
+    private async Task ApplyUpdateAsync(User user, UserDto.UpdateDTO dto)
+    {
+        var email = NormalizeEmail(dto.Email);
+        if (await _uow.Users.EmailExistsAsync(email, excludeUserId: user.UserId))
+            throw new InvalidOperationException($"A user with the email '{email}' already exists.");
+
+        user.FirstName = CleanName(dto.FirstName, "First name");
+        user.LastName = CleanName(dto.LastName, "Last name");
+        user.Email = email;
+        user.UpdatedAt = DateTime.Now;
+    }
+
+    private async Task<Role> GetRoleAsync(int roleId) =>
+        await _uow.Roles.GetByIdAsync(roleId)
+        ?? throw new ArgumentException($"Role {roleId} does not exist.");
+
+    private static string CleanName(string? value, string field)
+    {
+        var name = value?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+            throw new ArgumentException($"{field} is required.");
+        if (name.Length > NameMaxLength)
+            throw new ArgumentException($"{field} can't be longer than {NameMaxLength} characters.");
+        return name;
+    }
+
+    private static string NormalizeEmail(string? email)
+    {
+        var value = email?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (value.Length == 0)
+            throw new ArgumentException("Email is required.");
+        return value;
     }
 
     // First letter of first name + last name, e.g. "Ravi Kumar" -> "rkumar" (same rule as DbSeeder).
@@ -73,6 +361,8 @@ public class UserService : IUserService
     {
         var baseName = new string($"{firstName[..1]}{lastName}".ToLowerInvariant()
                                   .Where(char.IsLetterOrDigit).ToArray());
+        if (baseName.Length == 0)
+            baseName = "user";
         if (baseName.Length > 45)
             baseName = baseName[..45];
 
@@ -104,39 +394,5 @@ public class UserService : IUserService
 
         // Shuffle so the required characters aren't always at the start.
         return new string(chars.OrderBy(_ => RandomNumberGenerator.GetInt32(int.MaxValue)).ToArray());
-    }
-
-    // Returns false if the user doesn't exist. Password and CreatedAt are not changed here.
-    public async Task<bool> UpdateAsync(User user)
-    {
-        var existing = await _uow.Users.GetByIdAsync(user.UserId);
-        if (existing is null)
-            return false;
-
-        existing.FirstName = user.FirstName;
-        existing.LastName = user.LastName;
-        existing.Username = user.Username;
-        existing.Email = user.Email;
-        existing.RoleId = user.RoleId;
-        existing.ManagerId = user.ManagerId;
-        existing.IsActive = user.IsActive;
-        existing.UpdatedAt = DateTime.Now;
-
-        await _uow.SaveChangesAsync();
-        return true;
-    }
-
-    // Soft delete: the user stays in the database (with their history) but IsActive = false.
-    // Returns false if the user doesn't exist.
-    public async Task<bool> DeactivateAsync(int userId)
-    {
-        var user = await _uow.Users.GetByIdAsync(userId);
-        if (user is null)
-            return false;
-
-        user.IsActive = false;
-        user.UpdatedAt = DateTime.Now;
-        await _uow.SaveChangesAsync();
-        return true;
     }
 }

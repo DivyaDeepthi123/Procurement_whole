@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Procurement.Data.Context;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Seed;
 
@@ -15,7 +14,7 @@ public static class DbSeeder
     {
         await db.Database.MigrateAsync();
 
-        var systemAdminRoleId = AppDbContext.RoleIdOf(RoleName.SystemAdmin);
+        var systemAdminRoleId = (await db.Roles.SingleAsync(r => r.RoleName == "SystemAdmin")).RoleId;
         if (await db.Users.AnyAsync(u => u.RoleId == systemAdminRoleId))
             return;
 

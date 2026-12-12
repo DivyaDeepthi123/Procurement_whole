@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Procurement.Models.Enums;
 
 namespace Procurement.Models.Entities;
 
@@ -24,7 +23,8 @@ public class PurchaseRequest
     [Column(TypeName = "decimal(18,2)")]
     public decimal EstimatedTotal { get; set; }
 
-    public RequestStatus Status { get; set; } = RequestStatus.Pending;
+    // "Pending", "Approved", "Rejected" or "Cancelled".
+    public string Status { get; set; } = "Pending";
 
     // Manager who approved or rejected the request (the employee's ManagerId). Null while Pending.
     public int? ApproverId { get; set; }

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories;
 
@@ -18,14 +17,14 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .AsSplitQuery()
              .FirstOrDefaultAsync(pr => pr.RequestId == requestId);
 
-    public Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, RequestStatus? status = null)
+    public Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, string? status = null)
     {
         var query = DbSet.AsNoTracking()
                          .Include(pr => pr.Approver)
                          .Where(pr => pr.EmployeeId == employeeId);
 
-        if (status.HasValue)
-            query = query.Where(pr => pr.Status == status.Value);
+        if (!string.IsNullOrEmpty(status))
+            query = query.Where(pr => pr.Status == status);
 
         return query.OrderByDescending(pr => pr.CreatedAt).ToListAsync();
     }
@@ -35,7 +34,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .Include(pr => pr.Employee)
              .Include(pr => pr.Items).ThenInclude(i => i.Product)
              .AsSplitQuery()
-             .Where(pr => pr.Status == RequestStatus.Pending && pr.Employee.ManagerId == managerId)
+             .Where(pr => pr.Status == "Pending" && pr.Employee.ManagerId == managerId)
              .OrderBy(pr => pr.CreatedAt)
              .ToListAsync();
 
@@ -51,7 +50,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .Include(pr => pr.Employee)
              .Include(pr => pr.Items).ThenInclude(i => i.Product)
              .AsSplitQuery()
-             .Where(pr => pr.Status == RequestStatus.Approved
+             .Where(pr => pr.Status == "Approved"
                           && pr.Items.Any(i => i.QuantityIssued < i.Quantity))
              .OrderBy(pr => pr.UpdatedAt)
              .ToListAsync();

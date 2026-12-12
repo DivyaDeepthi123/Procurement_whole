@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories;
 
@@ -17,15 +16,15 @@ public class InventoryTransactionRepository : Repository<InventoryTransaction>, 
              .OrderByDescending(t => t.TransactionDate)
              .ToListAsync();
 
-    public Task<List<InventoryTransaction>> GetFilteredAsync(TransactionType? type = null, DateTime? from = null, DateTime? to = null)
+    public Task<List<InventoryTransaction>> GetFilteredAsync(string? type = null, DateTime? from = null, DateTime? to = null)
     {
         var query = DbSet.AsNoTracking()
                          .Include(t => t.Product)
                          .Include(t => t.PerformedByUser)
                          .AsQueryable();
 
-        if (type.HasValue)
-            query = query.Where(t => t.TransactionType == type.Value);
+        if (!string.IsNullOrEmpty(type))
+            query = query.Where(t => t.TransactionType == type);
 
         if (from.HasValue)
             query = query.Where(t => t.TransactionDate >= from.Value);

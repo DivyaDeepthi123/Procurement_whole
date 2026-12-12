@@ -1,5 +1,4 @@
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories.Interfaces;
 
@@ -11,7 +10,7 @@ public interface IInventoryTransactionRepository : IRepository<InventoryTransact
     Task<List<InventoryTransaction>> GetByProductAsync(int productId);
 
     // All movements, newest first, with Product and PerformedByUser. Optional filters.
-    Task<List<InventoryTransaction>> GetFilteredAsync(TransactionType? type = null, DateTime? from = null, DateTime? to = null);
+    Task<List<InventoryTransaction>> GetFilteredAsync(string? type = null, DateTime? from = null, DateTime? to = null);
 
     Task<List<InventoryTransaction>> GetByPurchaseOrderAsync(int purchaseOrderId);
     Task<List<InventoryTransaction>> GetByPurchaseRequestAsync(int purchaseRequestId);

@@ -1,5 +1,4 @@
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories.Interfaces;
 
@@ -19,5 +18,5 @@ public interface IUserRepository : IRepository<User>
     Task<List<User>> GetAllWithDetailsAsync();
 
     Task<List<User>> GetDirectReportsAsync(int managerId);
-    Task<List<User>> GetActiveByRoleAsync(RoleName role);
+    Task<List<User>> GetActiveByRoleAsync(string role);
 }

@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Procurement.Models.Enums;
 
 namespace Procurement.Models.Entities;
 
@@ -22,7 +21,8 @@ public class PurchaseOrder
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalAmount { get; set; }
 
-    public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Ordered;
+    // "Ordered", "Fulfilled" or "Cancelled".
+    public string Status { get; set; } = "Ordered";
 
     // Procurement user who created the order.
     public int CreatedBy { get; set; }

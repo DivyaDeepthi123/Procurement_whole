@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories;
 
@@ -41,12 +40,11 @@ public class UserRepository : Repository<User>, IUserRepository
              .OrderBy(u => u.FirstName).ThenBy(u => u.LastName)
              .ToListAsync();
 
-    public Task<List<User>> GetActiveByRoleAsync(RoleName role)
-    {
-        var roleId = AppDbContext.RoleIdOf(role);
-        return DbSet.AsNoTracking()
-                    .Where(u => u.RoleId == roleId && u.IsActive)
-                    .OrderBy(u => u.FirstName).ThenBy(u => u.LastName)
-                    .ToListAsync();
-    }
+    // role is a role name, e.g. "Manager".
+    public Task<List<User>> GetActiveByRoleAsync(string role) =>
+        DbSet.AsNoTracking()
+             .Include(u => u.Role)
+             .Where(u => u.Role.RoleName == role && u.IsActive)
+             .OrderBy(u => u.FirstName).ThenBy(u => u.LastName)
+             .ToListAsync();
 }

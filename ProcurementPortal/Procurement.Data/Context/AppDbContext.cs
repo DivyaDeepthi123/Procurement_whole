@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Context;
 
@@ -24,9 +23,6 @@ public class AppDbContext : DbContext
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
 
-    // A role's RoleId is the number set on its RoleName enum value (SystemAdmin = 1, ... Employee = 4).
-    public static int RoleIdOf(RoleName role) => (int)role;
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -34,33 +30,32 @@ public class AppDbContext : DbContext
         // 1. Roles
         modelBuilder.Entity<Role>(entity =>
         {
-            // CHECK constraint generated from the RoleName enum so the two never drift apart.
-            var allowedRoles = string.Join(", ", Enum.GetNames<RoleName>().Select(n => $"N'{n}'"));
             entity.ToTable("Roles", t => t.HasCheckConstraint(
-                "CK_Roles_RoleName", $"[RoleName] IN ({allowedRoles})"));
+                "CK_Roles_RoleName", "[RoleName] IN (N'SystemAdmin', N'InventoryAdmin', N'Manager', N'Employee')"));
 
-            // Not IDENTITY: role ids are set manually from the RoleName enum.
+            // Not IDENTITY: role ids are fixed by the seed data below.
             entity.Property(r => r.RoleId).ValueGeneratedNever();
 
             entity.Property(r => r.RoleName)
-                .HasConversion<string>()
                 .HasMaxLength(50)
                 .IsRequired();
 
-            // One row per RoleName, created with the database.
-            entity.HasData(Enum.GetValues<RoleName>()
-                .Select(r => new Role { RoleId = RoleIdOf(r), RoleName = r }));
+            // One row per role, created with the database. Never change an existing id.
+            entity.HasData(
+                new Role { RoleId = 1, RoleName = "SystemAdmin" },
+                new Role { RoleId = 2, RoleName = "InventoryAdmin" },
+                new Role { RoleId = 3, RoleName = "Manager" },
+                new Role { RoleId = 4, RoleName = "Employee" });
         });
 
         // 2. Users
         modelBuilder.Entity<User>(entity =>
         {
-            // Only the SystemAdmin has no manager; every other user must have one.
-            var systemAdminRoleId = RoleIdOf(RoleName.SystemAdmin);
+            // Only the SystemAdmin (RoleId 1) has no manager; every other user must have one.
             entity.ToTable("Users", t => t.HasCheckConstraint(
                 "CK_Users_Manager",
-                $"([RoleId] = {systemAdminRoleId} AND [ManagerId] IS NULL) OR " +
-                $"([RoleId] <> {systemAdminRoleId} AND [ManagerId] IS NOT NULL)"));
+                "([RoleId] = 1 AND [ManagerId] IS NULL) OR " +
+                "([RoleId] <> 1 AND [ManagerId] IS NOT NULL)"));
 
             entity.HasIndex(u => u.Email).IsUnique();
             entity.HasIndex(u => u.Username).IsUnique();
@@ -121,8 +116,8 @@ public class AppDbContext : DbContext
         {
             // Pending (or cancelled before review): no approval details.
             // Reviewed (approved, rejected, fulfilled, ...): approver and date are both set.
-            var pending = nameof(RequestStatus.Pending);
-            var cancelled = nameof(RequestStatus.Cancelled);
+            var pending = "Pending";
+            var cancelled = "Cancelled";
             entity.ToTable("PurchaseRequests", t => t.HasCheckConstraint(
                 "CK_PurchaseRequests_Approval",
                 $"([ApproverId] IS NULL AND [Status] IN (N'{pending}', N'{cancelled}')) OR " +
@@ -131,7 +126,6 @@ public class AppDbContext : DbContext
             entity.HasIndex(pr => pr.RequestNumber).IsUnique();
 
             entity.Property(pr => pr.Status)
-                .HasConversion<string>()
                 .HasMaxLength(30);
 
             entity.HasOne(pr => pr.Employee)
@@ -181,15 +175,14 @@ public class AppDbContext : DbContext
         {
             // StockIn  -> PurchaseOrderId required,   PurchaseRequestId null
             // StockOut -> PurchaseRequestId required, PurchaseOrderId null
-            var stockIn = nameof(TransactionType.StockIn);
-            var stockOut = nameof(TransactionType.StockOut);
+            var stockIn = "StockIn";
+            var stockOut = "StockOut";
             entity.ToTable("InventoryTransactions", t => t.HasCheckConstraint(
                 "CK_InventoryTransactions_Reference",
                 $"([TransactionType] = N'{stockIn}' AND [PurchaseOrderId] IS NOT NULL AND [PurchaseRequestId] IS NULL) OR " +
                 $"([TransactionType] = N'{stockOut}' AND [PurchaseRequestId] IS NOT NULL AND [PurchaseOrderId] IS NULL)"));
 
             entity.Property(t => t.TransactionType)
-                .HasConversion<string>()
                 .HasMaxLength(30)
                 .IsRequired();
 
@@ -254,7 +247,6 @@ public class AppDbContext : DbContext
             entity.HasIndex(po => po.OrderNumber).IsUnique();
 
             entity.Property(po => po.Status)
-                .HasConversion<string>()
                 .HasMaxLength(30);
 
             entity.HasOne(po => po.Supplier)

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories;
 
@@ -17,12 +16,12 @@ public class PurchaseOrderRepository : Repository<PurchaseOrder>, IPurchaseOrder
              .AsSplitQuery()
              .FirstOrDefaultAsync(po => po.PurchaseOrderId == purchaseOrderId);
 
-    public Task<List<PurchaseOrder>> GetAllWithSupplierAsync(PurchaseOrderStatus? status = null, int? supplierId = null)
+    public Task<List<PurchaseOrder>> GetAllWithSupplierAsync(string? status = null, int? supplierId = null)
     {
         var query = DbSet.AsNoTracking().Include(po => po.Supplier).AsQueryable();
 
-        if (status.HasValue)
-            query = query.Where(po => po.Status == status.Value);
+        if (!string.IsNullOrEmpty(status))
+            query = query.Where(po => po.Status == status);
 
         if (supplierId.HasValue)
             query = query.Where(po => po.SupplierId == supplierId.Value);
@@ -35,7 +34,7 @@ public class PurchaseOrderRepository : Repository<PurchaseOrder>, IPurchaseOrder
              .Include(po => po.Supplier)
              .Include(po => po.Items).ThenInclude(i => i.Product)
              .AsSplitQuery()
-             .Where(po => po.Status == PurchaseOrderStatus.Ordered)
+             .Where(po => po.Status == "Ordered")
              .OrderBy(po => po.CreatedAt)
              .ToListAsync();
 

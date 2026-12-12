@@ -1,15 +1,33 @@
 using Procurement.Models.DTOs;
-using Procurement.Models.Entities;
 
 namespace Procurement.Business.Interfaces;
 
+// actorId is always the logged-in user's id (from their claims), never a value from the request.
+// All permission checks are done here. Failures throw:
+//   UnauthorizedAccessException - not allowed / not logged in / wrong login
+//   KeyNotFoundException        - user not found
+//   InvalidOperationException   - a business rule was broken (message can be shown to the user)
+//   ArgumentException           - invalid input
 public interface IUserService
 {
-    Task<List<User>> GetAllAsync();
-    Task<User?> GetByIdAsync(int userId);
+    // ---- Every user
+    Task<UserDto.Response> GetMyProfileAsync(int actorId);
+    Task<UserDto.Response> UpdateMyProfileAsync(int actorId, UserDto.UpdateDTO dto);
 
+    // ---- Manager
+    // Employees whose ManagerId is the actor (active and inactive).
+    Task<List<UserDto.Response>> GetMyTeamAsync(int actorId);
+    Task<UserDto.Response> UpdateTeamMemberAsync(int actorId, int targetId, UserDto.UpdateDTO dto);
+
+    // ---- SystemAdmin
     // Generates the username and a random temporary password and returns them for the admin.
-    Task<UserCreatedResponseDto> CreateAsync(UserRequestDto dto);
-    Task<bool> UpdateAsync(User user);
-    Task<bool> DeactivateAsync(int userId);
+    Task<UserDto.Created> CreateUserAsync(int actorId, UserDto.Save dto);
+    Task<List<UserDto.Response>> GetAllUsersAsync(int actorId, string? search = null, int? roleId = null, bool? isActive = null);
+    Task<UserDto.Response> GetUserByIdAsync(int actorId, int targetId);
+    Task<UserDto.Response> UpdateUserAsync(int actorId, int targetId, UserDto.Save dto);
+
+    // ---- Manager (their own Employees) and SystemAdmin (any Manager, Employee or InventoryAdmin).
+    // Soft delete only: sets IsActive. Nobody can deactivate themselves or a SystemAdmin.
+    Task DeactivateUserAsync(int actorId, int targetId);
+    Task ReactivateUserAsync(int actorId, int targetId);
 }

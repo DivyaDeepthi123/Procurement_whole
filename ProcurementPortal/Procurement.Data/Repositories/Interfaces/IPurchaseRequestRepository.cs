@@ -1,5 +1,4 @@
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories.Interfaces;
 
@@ -9,7 +8,7 @@ public interface IPurchaseRequestRepository : IRepository<PurchaseRequest>
     Task<PurchaseRequest?> GetWithDetailsAsync(int requestId);
 
     // An employee's own requests, newest first.
-    Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, RequestStatus? status = null);
+    Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, string? status = null);
 
     // Pending requests raised by the manager's direct reports, oldest first.
     Task<List<PurchaseRequest>> GetPendingForManagerAsync(int managerId);

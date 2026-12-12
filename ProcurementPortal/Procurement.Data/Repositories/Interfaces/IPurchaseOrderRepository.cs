@@ -1,5 +1,4 @@
 using Procurement.Models.Entities;
-using Procurement.Models.Enums;
 
 namespace Procurement.Data.Repositories.Interfaces;
 
@@ -9,7 +8,7 @@ public interface IPurchaseOrderRepository : IRepository<PurchaseOrder>
     Task<PurchaseOrder?> GetWithDetailsAsync(int purchaseOrderId);
 
     // With Supplier, newest first. Optional filters.
-    Task<List<PurchaseOrder>> GetAllWithSupplierAsync(PurchaseOrderStatus? status = null, int? supplierId = null);
+    Task<List<PurchaseOrder>> GetAllWithSupplierAsync(string? status = null, int? supplierId = null);
 
     // Ordered (not yet fulfilled or cancelled) orders: goods still to be received.
     Task<List<PurchaseOrder>> GetOpenOrdersAsync();
