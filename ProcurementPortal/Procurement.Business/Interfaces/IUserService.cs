@@ -10,7 +10,15 @@ namespace Procurement.Business.Interfaces;
 //   ArgumentException           - invalid input
 public interface IUserService
 {
+    // ---- Login (no actor yet). Username or email + password. Wrong login or a deactivated account
+    // throws UnauthorizedAccessException with a message that can be shown.
+    Task<UserDto.Response> LoginAsync(string usernameOrEmail, string password);
+
     // ---- Every user
+    // Checks the current password, saves the new one and clears MustChangePassword.
+    // Wrong current password or a weak new one throws ArgumentException.
+    Task<UserDto.Response> ChangePasswordAsync(int actorId, string currentPassword, string newPassword);
+
     Task<UserDto.Response> GetMyProfileAsync(int actorId);
     Task<UserDto.Response> UpdateMyProfileAsync(int actorId, UserDto.UpdateDTO dto);
 

@@ -7,8 +7,14 @@ public interface IPurchaseOrderRepository : IRepository<PurchaseOrder>
     // Tracked. Includes Supplier, CreatedByUser and Items (each with Product).
     Task<PurchaseOrder?> GetWithDetailsAsync(int purchaseOrderId);
 
-    // With Supplier, newest first. Optional filters.
-    Task<List<PurchaseOrder>> GetAllWithSupplierAsync(string? status = null, int? supplierId = null);
+    // With Supplier and CreatedByUser, newest first. Optional filters; from / to apply to CreatedAt.
+    Task<List<PurchaseOrder>> GetAllWithSupplierAsync(string? status = null, int? supplierId = null,
+        DateTime? from = null, DateTime? to = null);
+
+    // Moves an order from one status to another only if it still has fromStatus, as ONE SQL statement
+    // (also sets UpdatedAt). Returns false if its status had already changed. Inside a transaction it also
+    // locks the order row until commit. Written straight to the database: a tracked copy is not updated.
+    Task<bool> TryChangeStatusAsync(int purchaseOrderId, string fromStatus, string toStatus, DateTime updatedAt);
 
     // Ordered (not yet fulfilled or cancelled) orders: goods still to be received.
     Task<List<PurchaseOrder>> GetOpenOrdersAsync();

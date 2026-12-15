@@ -4,7 +4,10 @@ using Procurement.Data.Context;
 using Procurement.Data.Repositories;
 using Procurement.Data.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;   
-using Microsoft.Identity.Web;                          
+using Microsoft.Identity.Web;
+using Procurement.Web.Api;
+using Procurement.Web.Api.Auth;
+using Procurement.Web.Filters;                          
 
 // Load .env (searched upward from the working directory) into environment variables,
 // before the builder reads configuration. Real environment variables take precedence.
@@ -25,9 +28,14 @@ builder.Services.AddRepositories();
 // Business services (Procurement.Business/Services).
 builder.Services.AddBusinessServices();
 
-builder.Services.AddControllersWithViews();
+// ServiceExceptionFilter shows the business services' error messages on the error page.
+builder.Services.AddControllersWithViews(options => options.Filters.Add<ServiceExceptionFilter>());
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+
+// JSON API under /api/*: our own JWT login (scheme ApiJwt), token service, ProblemDetails.
+builder.Services.AddApi(builder.Configuration);
+builder.Services.AddApiSwagger();
 
 var app = builder.Build();
 
@@ -41,9 +49,26 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+
+// /api/*: every exception and empty error response becomes ProblemDetails JSON (ApiExceptionMiddleware).
+app.UseApiErrorHandling();
+
+// Swagger UI at /swagger, Development only (it lists every API endpoint).
+if (app.Environment.IsDevelopment())
+    app.UseApiSwagger();
+
+// Pages (everything else): the HTML error page, as before.
+app.UseWhen(context => !ApiAuth.IsApiRequest(context), pages =>
+{
+    if (!app.Environment.IsDevelopment())
+        pages.UseExceptionHandler("/Home/Error");
+
+    // Unknown URLs and other empty error responses (404, 403, ...) get the friendly error page too.
+    pages.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+});
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -51,6 +76,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+// Authentication must come after routing (so [Authorize] on the endpoint is known) and before authorization.
 app.UseAuthentication();
 app.UseAuthorization();
 

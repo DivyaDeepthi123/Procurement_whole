@@ -14,17 +14,41 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .Include(pr => pr.Approver)
              .Include(pr => pr.Items).ThenInclude(i => i.Product)
              .Include(pr => pr.Items).ThenInclude(i => i.Supplier)
+             .Include(pr => pr.Items).ThenInclude(i => i.ProductSupplier)
              .AsSplitQuery()
              .FirstOrDefaultAsync(pr => pr.RequestId == requestId);
 
     public Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, string? status = null)
     {
         var query = DbSet.AsNoTracking()
+                         .Include(pr => pr.Employee)
                          .Include(pr => pr.Approver)
                          .Where(pr => pr.EmployeeId == employeeId);
 
         if (!string.IsNullOrEmpty(status))
             query = query.Where(pr => pr.Status == status);
+
+        return query.OrderByDescending(pr => pr.CreatedAt).ToListAsync();
+    }
+
+    public Task<List<PurchaseRequest>> GetFilteredAsync(string? status = null, int? employeeId = null, DateTime? from = null, DateTime? to = null)
+    {
+        var query = DbSet.AsNoTracking()
+                         .Include(pr => pr.Employee)
+                         .Include(pr => pr.Approver)
+                         .AsQueryable();
+
+        if (!string.IsNullOrEmpty(status))
+            query = query.Where(pr => pr.Status == status);
+
+        if (employeeId.HasValue)
+            query = query.Where(pr => pr.EmployeeId == employeeId.Value);
+
+        if (from.HasValue)
+            query = query.Where(pr => pr.CreatedAt >= from.Value);
+
+        if (to.HasValue)
+            query = query.Where(pr => pr.CreatedAt <= to.Value);
 
         return query.OrderByDescending(pr => pr.CreatedAt).ToListAsync();
     }
@@ -38,16 +62,57 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
              .OrderBy(pr => pr.CreatedAt)
              .ToListAsync();
 
+    // UPDATE PurchaseRequests SET ... WHERE RequestId = @id AND Status = 'Pending'
+    public async Task<bool> TryDecideAsync(int requestId, string newStatus, int approverId, string? comments, DateTime decidedAt)
+    {
+        var rows = await DbSet
+            .Where(pr => pr.RequestId == requestId && pr.Status == "Pending")
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(pr => pr.Status, newStatus)
+                .SetProperty(pr => pr.ApproverId, (int?)approverId)
+                .SetProperty(pr => pr.ApprovalComments, comments)
+                .SetProperty(pr => pr.UpdatedAt, (DateTime?)decidedAt));
+        return rows == 1;
+    }
+
     public Task<List<PurchaseRequest>> GetReviewedByApproverAsync(int approverId) =>
         DbSet.AsNoTracking()
              .Include(pr => pr.Employee)
+             .Include(pr => pr.Approver)
              .Where(pr => pr.ApproverId == approverId)
              .OrderByDescending(pr => pr.UpdatedAt)
              .ToListAsync();
 
+    public async Task<bool> TryChangeStatusAsync(int requestId, string fromStatus, string toStatus, DateTime updatedAt)
+    {
+        var rows = await DbSet
+            .Where(pr => pr.RequestId == requestId && pr.Status == fromStatus)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(pr => pr.Status, toStatus)
+                .SetProperty(pr => pr.UpdatedAt, (DateTime?)updatedAt));
+        return rows == 1;
+    }
+
+    public Task<List<PurchaseRequest>> GetDeliveredAsync(DateTime? from = null, DateTime? to = null)
+    {
+        var query = DbSet.AsNoTracking()
+                         .Include(pr => pr.Employee)
+                         .Include(pr => pr.Approver)
+                         .Where(pr => pr.Status == "Delivered");
+
+        if (from.HasValue)
+            query = query.Where(pr => pr.UpdatedAt >= from.Value);
+
+        if (to.HasValue)
+            query = query.Where(pr => pr.UpdatedAt <= to.Value);
+
+        return query.OrderByDescending(pr => pr.UpdatedAt).ToListAsync();
+    }
+
     public Task<List<PurchaseRequest>> GetApprovedAwaitingIssueAsync() =>
         DbSet.AsNoTracking()
              .Include(pr => pr.Employee)
+             .Include(pr => pr.Approver)
              .Include(pr => pr.Items).ThenInclude(i => i.Product)
              .AsSplitQuery()
              .Where(pr => pr.Status == "Approved"

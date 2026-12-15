@@ -16,7 +16,7 @@ public class InventoryTransactionRepository : Repository<InventoryTransaction>, 
              .OrderByDescending(t => t.TransactionDate)
              .ToListAsync();
 
-    public Task<List<InventoryTransaction>> GetFilteredAsync(string? type = null, DateTime? from = null, DateTime? to = null)
+    public Task<List<InventoryTransaction>> GetFilteredAsync(string? type = null, DateTime? from = null, DateTime? to = null, int? productId = null)
     {
         var query = DbSet.AsNoTracking()
                          .Include(t => t.Product)
@@ -25,6 +25,9 @@ public class InventoryTransactionRepository : Repository<InventoryTransaction>, 
 
         if (!string.IsNullOrEmpty(type))
             query = query.Where(t => t.TransactionType == type);
+
+        if (productId.HasValue)
+            query = query.Where(t => t.ProductId == productId.Value);
 
         if (from.HasValue)
             query = query.Where(t => t.TransactionDate >= from.Value);

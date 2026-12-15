@@ -1,0 +1,59 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Procurement.Business.Interfaces;
+using Procurement.Models.DTOs;
+using Procurement.Web.Api.Auth;
+using Procurement.Web.Api.Errors;
+
+namespace Procurement.Web.Controllers.Api;
+
+// Manager: review, approve and reject their team's purchase requests.
+[Route("api/approvals")]
+[Authorize(Roles = ApiRoles.Manager)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+public class ApprovalsController : ApiControllerBase
+{
+    private readonly IApprovalService _approvals;
+
+    public ApprovalsController(IApprovalService approvals) => _approvals = approvals;
+
+    /// <summary>Pending requests from the manager's team, oldest first.</summary>
+    [HttpGet("pending")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPending()
+    {
+        var requests = await _approvals.GetPendingRequestsForMyTeamAsync(ActorId);
+        return this.Success($"{requests.Count} request(s) waiting for your decision.", requests);
+    }
+
+    /// <summary>One request from the manager's team, with items, locked prices and total.</summary>
+    [HttpGet("{requestId:int}")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetById(int requestId) =>
+        this.Success("Request details.", await _approvals.GetRequestForApprovalAsync(ActorId, requestId));
+
+    /// <summary>Approves a Pending request (comments optional).</summary>
+    [HttpPost("{requestId:int}/approve")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Approve(int requestId, ApprovalDto.Decision dto) =>
+        this.ToActionResult(await _approvals.ApproveAsync(ActorId, requestId, dto));
+
+    /// <summary>Rejects a Pending request (comments required).</summary>
+    [HttpPost("{requestId:int}/reject")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reject(int requestId, ApprovalDto.Decision dto) =>
+        this.ToActionResult(await _approvals.RejectAsync(ActorId, requestId, dto));
+
+    /// <summary>Requests the manager approved or rejected, newest decision first.</summary>
+    [HttpGet("my-decisions")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyDecisions()
+    {
+        var requests = await _approvals.GetMyDecisionsAsync(ActorId);
+        return this.Success($"{requests.Count} decision(s).", requests);
+    }
+}

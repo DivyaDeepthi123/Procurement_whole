@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Procurement.Business.Interfaces;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories.Interfaces;
@@ -14,14 +15,71 @@ public class UserService : IUserService
 
     private readonly IUnitOfWork _uow;
     private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly ILogger<UserService> _logger;
 
-    public UserService(IUnitOfWork uow, IPasswordHasher<User> passwordHasher)
+    public UserService(IUnitOfWork uow, IPasswordHasher<User> passwordHasher, ILogger<UserService> logger)
     {
         _uow = uow;
         _passwordHasher = passwordHasher;
+        _logger = logger;
+    }
+
+    // ================================================================ Login
+
+    public async Task<UserDto.Response> LoginAsync(string usernameOrEmail, string password)
+    {
+        var login = usernameOrEmail?.Trim() ?? string.Empty;
+        if (login.Length == 0 || string.IsNullOrEmpty(password))
+            throw new UnauthorizedAccessException("Invalid username or password.");
+
+        var user = await _uow.Users.GetByUsernameAsync(login)
+                   ?? await _uow.Users.GetByEmailAsync(login.ToLowerInvariant());
+
+        // Same message for an unknown user and a wrong password, so valid logins can't be guessed.
+        if (user is null)
+            throw new UnauthorizedAccessException("Invalid username or password.");
+
+        var check = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        if (check == PasswordVerificationResult.Failed)
+            throw new UnauthorizedAccessException("Invalid username or password.");
+
+        if (!user.IsActive)
+            throw new UnauthorizedAccessException("Your account has been deactivated. Please contact the system administrator.");
+
+        // The hasher asks for a re-hash when the stored hash uses older settings.
+        if (check == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            user.PasswordHash = _passwordHasher.HashPassword(user, password);
+            await SaveAsync();
+        }
+
+        return UserDto.Response.From(user);
     }
 
     // ================================================================ Every user
+
+    public async Task<UserDto.Response> ChangePasswordAsync(int actorId, string currentPassword, string newPassword)
+    {
+        var actor = await GetActorAsync(actorId);
+
+        if (string.IsNullOrEmpty(currentPassword)
+            || _passwordHasher.VerifyHashedPassword(actor, actor.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+            throw new ArgumentException("Your current password is incorrect.");
+
+        var weakness = CheckPasswordStrength(newPassword ?? string.Empty);
+        if (weakness is not null)
+            throw new ArgumentException(weakness);
+
+        if (newPassword == currentPassword)
+            throw new ArgumentException("The new password must be different from the current one.");
+
+        actor.PasswordHash = _passwordHasher.HashPassword(actor, newPassword!);
+        actor.MustChangePassword = false;
+        actor.UpdatedAt = DateTime.Now;
+        await SaveAsync();
+
+        return UserDto.Response.From(actor);
+    }
 
     public async Task<UserDto.Response> GetMyProfileAsync(int actorId)
     {
@@ -34,7 +92,7 @@ public class UserService : IUserService
         var actor = await GetActorAsync(actorId);
 
         await ApplyUpdateAsync(actor, dto);
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
 
         return UserDto.Response.From(actor);
     }
@@ -59,7 +117,7 @@ public class UserService : IUserService
             throw new UnauthorizedAccessException("You can only edit employees in your own team.");
 
         await ApplyUpdateAsync(employee, dto);
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
 
         return UserDto.Response.From(employee);
     }
@@ -101,7 +159,7 @@ public class UserService : IUserService
         user.PasswordHash = _passwordHasher.HashPassword(user, password);
 
         await _uow.Users.AddAsync(user);
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
 
         var created = await GetUserAsync(user.UserId);  // reload so Manager is loaded
         return new UserDto.Created
@@ -193,7 +251,7 @@ public class UserService : IUserService
         user.LastName = CleanName(dto.LastName, "Last name");
         user.Email = email;
         user.UpdatedAt = DateTime.Now;
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
 
         // Reload so Role and Manager reflect the changes.
         return UserDto.Response.From(await GetUserAsync(targetId));
@@ -217,7 +275,7 @@ public class UserService : IUserService
 
         user.IsActive = false;
         user.UpdatedAt = DateTime.Now;
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
     }
 
     public async Task ReactivateUserAsync(int actorId, int targetId)
@@ -239,7 +297,7 @@ public class UserService : IUserService
 
         user.IsActive = true;
         user.UpdatedAt = DateTime.Now;
-        await _uow.SaveChangesAsync();
+        await SaveAsync();
     }
 
     // ================================================================ Permission checks
@@ -320,6 +378,13 @@ public class UserService : IUserService
 
     // ================================================================ Helpers
 
+    // Saves; a change the database refuses becomes an InvalidOperationException with a readable message.
+    private async Task SaveAsync()
+    {
+        if (await ServiceHelpers.TrySaveAsync(_uow, _logger) is { } error)
+            throw new InvalidOperationException(error);
+    }
+
     // Name and email: the fields every UserDto.Update carries. Email must stay unique.
     private async Task ApplyUpdateAsync(User user, UserDto.UpdateDTO dto)
     {
@@ -371,6 +436,18 @@ public class UserService : IUserService
             username = $"{baseName}{n}";
 
         return username;
+    }
+
+    // Same strength as the generated temporary passwords: at least 8 characters with an upper-case letter,
+    // a lower-case letter, a digit and a symbol. Returns what is missing, or null.
+    private static string? CheckPasswordStrength(string password)
+    {
+        if (password.Length < 8)
+            return "The new password must be at least 8 characters long.";
+        if (!password.Any(char.IsUpper) || !password.Any(char.IsLower) || !password.Any(char.IsDigit)
+            || password.All(char.IsLetterOrDigit))
+            return "The new password must contain an upper-case letter, a lower-case letter, a digit and a symbol.";
+        return null;
     }
 
     // Random 10-character password with an upper-case letter, a lower-case letter, a digit and a symbol.

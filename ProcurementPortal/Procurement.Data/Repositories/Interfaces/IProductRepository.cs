@@ -13,6 +13,15 @@ public interface IProductRepository : IRepository<Product>
     Task<Product?> GetBySkuAsync(string sku);
     Task<bool> SkuExistsAsync(string sku, int? excludeProductId = null);
 
+    // Takes quantity out of stock only if at least that much is available, as ONE SQL statement, so two
+    // deliveries can never both use the same units. Returns the stock left afterwards, or null (nothing
+    // changed) if there wasn't enough. Written straight to the database: a tracked copy is not updated.
+    Task<int?> TryReduceStockAsync(int productId, int quantity, DateTime updatedAt);
+
+    // Adds quantity to stock as ONE SQL statement (no lost updates when two changes happen together).
+    // Returns the stock afterwards. Written straight to the database: a tracked copy is not updated.
+    Task<int> IncreaseStockAsync(int productId, int quantity, DateTime updatedAt);
+
     // Active products at or below their ReorderLevel.
     Task<List<Product>> GetLowStockAsync();
 }

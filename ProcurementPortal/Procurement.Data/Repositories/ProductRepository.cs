@@ -40,6 +40,37 @@ public class ProductRepository : Repository<Product>, IProductRepository
     public Task<bool> SkuExistsAsync(string sku, int? excludeProductId = null) =>
         DbSet.AnyAsync(p => p.SKU == sku && p.ProductId != excludeProductId);
 
+    // UPDATE Products SET AvailableQuantity = AvailableQuantity - @q ... WHERE ProductId = @id AND AvailableQuantity >= @q
+    public async Task<int?> TryReduceStockAsync(int productId, int quantity, DateTime updatedAt)
+    {
+        var rows = await DbSet
+            .Where(p => p.ProductId == productId && p.AvailableQuantity >= quantity)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(p => p.AvailableQuantity, p => p.AvailableQuantity - quantity)
+                .SetProperty(p => p.UpdatedAt, (DateTime?)updatedAt));
+        if (rows == 0)
+            return null;
+
+        return await DbSet.AsNoTracking()
+                          .Where(p => p.ProductId == productId)
+                          .Select(p => p.AvailableQuantity)
+                          .SingleAsync();
+    }
+
+    // UPDATE Products SET AvailableQuantity = AvailableQuantity + @q, UpdatedAt = @now WHERE ProductId = @id
+    public async Task<int> IncreaseStockAsync(int productId, int quantity, DateTime updatedAt)
+    {
+        await DbSet.Where(p => p.ProductId == productId)
+                   .ExecuteUpdateAsync(set => set
+                       .SetProperty(p => p.AvailableQuantity, p => p.AvailableQuantity + quantity)
+                       .SetProperty(p => p.UpdatedAt, (DateTime?)updatedAt));
+
+        return await DbSet.AsNoTracking()
+                          .Where(p => p.ProductId == productId)
+                          .Select(p => p.AvailableQuantity)
+                          .SingleAsync();
+    }
+
     public Task<List<Product>> GetLowStockAsync() =>
         DbSet.AsNoTracking()
              .Include(p => p.Category)

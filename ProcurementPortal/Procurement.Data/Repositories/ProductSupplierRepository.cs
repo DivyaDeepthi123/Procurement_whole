@@ -32,6 +32,21 @@ public class ProductSupplierRepository : Repository<ProductSupplier>, IProductSu
              .OrderBy(ps => ps.Product.ProductName)
              .ToListAsync();
 
+    public Task<ProductSupplier?> GetWithDetailsAsync(int productSupplierId) =>
+        DbSet.Include(ps => ps.Product)
+             .Include(ps => ps.Supplier)
+             .FirstOrDefaultAsync(ps => ps.ProductSupplierId == productSupplierId);
+
+    public Task<List<ProductSupplier>> GetActiveWithDetailsAsync() =>
+        DbSet.AsNoTracking()
+             .Include(ps => ps.Product).ThenInclude(p => p.Category)
+             .Include(ps => ps.Supplier)
+             .Where(ps => ps.IsActive && ps.Product.IsActive && ps.Supplier.IsActive)
+             .OrderBy(ps => ps.Product.ProductName)
+             .ThenByDescending(ps => ps.IsPreferred)
+             .ThenBy(ps => ps.SupplierPrice)
+             .ToListAsync();
+
     public Task<List<ProductSupplier>> GetPreferredOffersToClearAsync(int productId, int exceptSupplierId) =>
         DbSet.Where(ps => ps.ProductId == productId && ps.IsPreferred && ps.SupplierId != exceptSupplierId)
              .ToListAsync();
