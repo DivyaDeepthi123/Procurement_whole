@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Procurement.Web.ErrorHandling;
 using Procurement.Web.ViewModels;
 
 namespace Procurement.Web.Controllers;
@@ -16,11 +17,17 @@ public class HomeController : Controller
         return View();
     }
 
-    // Shown for unexpected exceptions (UseExceptionHandler) and for empty error responses such as an
-    // unknown URL (UseStatusCodePagesWithReExecute). Never shows technical details.
+    // Shown for exceptions on pages (GlobalExceptionHandler prepares the model) and for empty error
+    // responses such as an unknown URL (UseStatusCodePagesWithReExecute). Never shows technical details.
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error(int? statusCode = null)
     {
+        if (HttpContext.Items[GlobalExceptionHandler.PageErrorKey] is ErrorViewModel fromException)
+        {
+            Response.StatusCode = fromException.StatusCode;
+            return View(fromException);
+        }
+
         var status = statusCode ?? 500;
         var model = new ErrorViewModel
         {

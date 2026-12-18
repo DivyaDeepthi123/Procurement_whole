@@ -61,7 +61,8 @@
     };
 
     // Authorize, Logout and the login above all change the saved token: load the endpoint list again
-    // for the new token. Only the list is refreshed, not the page, so the login response stays visible.
+    // for the new token. Only the list is refreshed, not the page. Once logged in, the list no longer
+    // has the login endpoint; Logout brings it back.
     window.setInterval(function () {
         var token = savedToken();
         if (token === loadedToken)

@@ -13,9 +13,9 @@ namespace Procurement.Web.Api;
 // UI: /swagger  ·  document: /swagger/v1/swagger.json
 //
 // The document is built per request for the user in the token the page sends:
-//   - not logged in            -> only POST /api/auth/login
-//   - must change password     -> login and change-password
-//   - logged in                -> only the endpoints their role may call
+//   - not logged in (or token expired) -> only POST /api/auth/login
+//   - must change password             -> only change-password
+//   - logged in                        -> only the endpoints their role may call (no login: log out with Authorize)
 // This only hides endpoints in Swagger. The [Authorize] rules still protect every endpoint.
 public static class SwaggerSetup
 {
@@ -33,12 +33,7 @@ public static class SwaggerSetup
             {
                 Title = "Procurement Portal API",
                 Version = DocName,
-                Description =
-                    "You only see the endpoints your role may call.\n\n" +
-                    "1. Call **POST /api/auth/login**. The token is saved for you and your endpoints appear (the login response stays on screen).\n" +
-                    "2. If mustChangePassword is true, call **POST /api/account/change-password**; the list updates again.\n" +
-                    "3. To switch user, click **Authorize → Logout** and log in again.\n\n" +
-                    "You can also paste a token yourself with **Authorize**."
+                
             });
 
             // Nested DTOs share names (ProductDto.Create, SupplierDto.Create, ...): keep the outer class in the id.
@@ -98,7 +93,7 @@ public static class SwaggerSetup
             options.DefaultModelsExpandDepth(-1);   // hide the "Schemas" list at the bottom; examples stay on each endpoint
 
             // swagger-role-filter.js: sends the saved token when the page loads the document, saves the
-            // token from login / change-password, and reloads the page when the token changes.
+            // token from login / change-password, and loads the endpoint list again when the token changes.
             options.InjectJavascript("/js/swagger-role-filter.js");
             // Must be "function (x) { ... }": Swashbuckle rebuilds the function from the text between the braces,
             // so an arrow function without braces would become an empty function and break the response view.
@@ -108,7 +103,7 @@ public static class SwaggerSetup
         return app;
     }
 
-    // Mirrors the API's own rules: only /api/* routes; [AllowAnonymous] for everyone; otherwise a
+    // Mirrors the API's own rules: only /api/* routes; [AllowAnonymous] (login) only when not logged in; otherwise a
     // valid token, and while the password must be changed only [AllowWhileMustChangePassword];
     // and every [Authorize(Roles = ...)] on the controller and the action must be met (as ASP.NET does).
     private static bool IsVisible(ApiDescription api, ClaimsPrincipal? user)
@@ -117,10 +112,13 @@ public static class SwaggerSetup
             return false;
 
         var metadata = api.ActionDescriptor.EndpointMetadata;
-        if (metadata.OfType<IAllowAnonymous>().Any())
-            return true;
+        var loggedIn = user?.Identity?.IsAuthenticated == true;
 
-        if (user?.Identity?.IsAuthenticated != true)
+        // Login ([AllowAnonymous]) only before logging in. Once logged in, Authorize -> Logout brings it back.
+        if (metadata.OfType<IAllowAnonymous>().Any())
+            return !loggedIn;
+
+        if (!loggedIn || user is null)
             return false;
 
         if (user.MustChangePassword() && !metadata.OfType<AllowWhileMustChangePasswordAttribute>().Any())

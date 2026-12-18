@@ -56,12 +56,9 @@ public static class ApiSetup
         return services;
     }
 
-    // /api/* only: exceptions and empty error responses become ProblemDetails JSON.
-    // Must run before routing so it wraps the whole request.
-    public static IApplicationBuilder UseApiErrorHandling(this IApplicationBuilder app) =>
+    // /api/* only: empty error responses (unknown URL, wrong method, ...) become ProblemDetails JSON.
+    // Exceptions are handled by ErrorHandling/GlobalExceptionHandler.cs. Must run before routing.
+    public static IApplicationBuilder UseApiStatusCodePages(this IApplicationBuilder app) =>
         app.UseWhen(ApiAuth.IsApiRequest, api =>
-        {
-            api.UseMiddleware<ApiExceptionMiddleware>();
-            api.UseStatusCodePages(ApiProblem.WriteStatusCodePageAsync);
-        });
+            api.UseStatusCodePages(ApiProblem.WriteStatusCodePageAsync));
 }

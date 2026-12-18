@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
 using Procurement.Web.Api;
 using Procurement.Web.Api.Auth;
-using Procurement.Web.Filters;                          
+using Procurement.Web.ErrorHandling;
 
 // Load .env (searched upward from the working directory) into environment variables,
 // before the builder reads configuration. Real environment variables take precedence.
@@ -28,8 +28,11 @@ builder.Services.AddRepositories();
 // Business services (Procurement.Business/Services).
 builder.Services.AddBusinessServices();
 
-// ServiceExceptionFilter shows the business services' error messages on the error page.
-builder.Services.AddControllersWithViews(options => options.Filters.Add<ServiceExceptionFilter>());
+builder.Services.AddControllersWithViews();
+
+// Every unhandled exception, for the API and the pages: ErrorHandling/GlobalExceptionHandler.cs.
+builder.Services.AddGlobalExceptionHandler();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
@@ -50,20 +53,19 @@ using (var scope = app.Services.CreateScope())
 
 // Configure the HTTP request pipeline.
 
-// /api/*: every exception and empty error response becomes ProblemDetails JSON (ApiExceptionMiddleware).
-app.UseApiErrorHandling();
+// Every unhandled exception, for the API and the pages: ErrorHandling/GlobalExceptionHandler.cs.
+app.UseGlobalExceptionHandler();
+
+// /api/*: empty error responses (unknown URL, wrong method, ...) get a ProblemDetails body.
+app.UseApiStatusCodePages();
 
 // Swagger UI at /swagger, Development only (it lists every API endpoint).
 if (app.Environment.IsDevelopment())
     app.UseApiSwagger();
 
-// Pages (everything else): the HTML error page, as before.
+// Pages (everything else): unknown URLs and other empty error responses (404, 403, ...) get the friendly error page.
 app.UseWhen(context => !ApiAuth.IsApiRequest(context), pages =>
 {
-    if (!app.Environment.IsDevelopment())
-        pages.UseExceptionHandler("/Home/Error");
-
-    // Unknown URLs and other empty error responses (404, 403, ...) get the friendly error page too.
     pages.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 });
 

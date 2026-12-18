@@ -28,7 +28,7 @@ public static class ServiceResultExtensions
             : Failure(controller, result);
 
     // For service methods that return data instead of a ServiceResult (queries, UserService):
-    // 200 with { message, data }. Their failures are exceptions, handled by ApiExceptionMiddleware.
+    // 200 with { message, data }. Their failures are exceptions, handled by GlobalExceptionHandler.
     public static IActionResult Success(this ControllerBase controller, string message, object? data = null) =>
         controller.Ok(new ApiResponse(message, data));
 

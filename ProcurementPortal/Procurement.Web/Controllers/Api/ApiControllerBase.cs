@@ -9,7 +9,7 @@ namespace Procurement.Web.Controllers.Api;
 //   - Blocks everything except change-password while the user must change their password.
 //   - [ApiController]: invalid models answer 400 with a ValidationProblemDetails body (with traceId).
 // Return service results with this.ToActionResult(result) / this.ToCreatedResult(result); exceptions
-// are turned into ProblemDetails by ApiExceptionMiddleware, so actions need no try/catch.
+// are turned into ProblemDetails by GlobalExceptionHandler, so actions need no try/catch.
 [ApiController]
 [Authorize(AuthenticationSchemes = ApiAuth.Scheme)]
 [TypeFilter(typeof(MustChangePasswordFilter))]

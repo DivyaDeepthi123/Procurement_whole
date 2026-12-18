@@ -131,7 +131,7 @@ Send each body separately. The response is `"Supplier '…' was created."`, with
 {
   "supplierName": "CleanPro Distributors",
   "contactPerson": "Lakshmi Narayana",
-  "email": "supply@cleanpro.example",
+  "email": " @cleanpro.example",
   "phone": "+91 91234 55667",
   "address": "88 Kukatpally Main Road, Hyderabad 500072"
 }
