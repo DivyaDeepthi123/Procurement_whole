@@ -1,0 +1,136 @@
+﻿@model PurchaseOrderFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? $"Edit {Model.OrderNumber}" : "New purchase order";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Purchase orders</a>
+        </li>
+        <li class="breadcrumb-item active">@(Model.IsEdit ? Model.OrderNumber : "New")</li>
+    </ol>
+</nav>
+
+@if (Model.SupplierId is null)
+{
+    <div class="page-header">
+        <div>
+            <h1>New purchase order</h1>
+            <p class="subtitle">Step 1 of 2: choose the supplier</p>
+        </div>
+    </div>
+    <div class="card">
+        @if (!Model.SupplierChoices.Any())
+        {
+            <partial name="_EmptyState"
+                     model="@(new EmptyStateModel("No active suppliers", "Create a supplier and link it to products before placing an order.", "Create a supplier", Url.Action("Create", "Suppliers")))" />
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var s in Model.SupplierChoices)
+                {
+                    <a asp-action="Create"
+                       asp-route-supplierId="@s.SupplierId"
+                       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+                        <span><span class="fw-semibold">@s.SupplierName</span><span class="text-muted small ms-2">@s.ContactPerson</span></span>
+                        <span class="text-primary">Select</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <div>
+            <h1>@(Model.IsEdit ? $"Edit {Model.OrderNumber}" : "New purchase order")</h1>
+            <p class="subtitle">@(Model.IsEdit ? "" : "Step 2 of 2: ")Quantities to order from <strong>@Model.SupplierName</strong>. Leave a product at 0 to skip it.</p>
+        </div>
+        @if (!Model.IsEdit) { <a asp-action="Create" class="btn btn-outline-secondary">Change supplier</a> }
+    </div>
+
+    @if (!Model.Lines.Any())
+    {
+        <div class="card">
+            <partial name="_EmptyState"
+                     model="@(new EmptyStateModel("This supplier has no active products", "Add the supplier to a product (with its price) first.", "Go to products", Url.Action("Index", "Products")))" />
+        </div>
+    }
+    else
+    {
+        <form asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+              asp-route-id="@Model.PurchaseOrderId"
+              method="post"
+              novalidate>
+            <input type="hidden" asp-for="SupplierId" />
+            <div asp-validation-summary="All" class="alert alert-danger py-2" role="alert"></div>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" data-qty-table>
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-end">Stock from supplier</th>
+                                <th class="text-end">Reorder level</th>
+                                <th class="text-end">Unit price</th>
+                                <th style="width:9rem">Quantity</th>
+                                <th class="text-end">Line total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Lines.Count; i++)
+                            {
+                                var l = Model.Lines[i];
+                                <tr data-price="@l.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                    <td>
+                                        <input type="hidden" name="Lines[@i].ProductId" value="@l.ProductId" />
+                                        <div class="fw-semibold">@l.ProductName @if (l.IsPreferred) { <span class="badge border border-primary text-primary">Preferred</span> }</div>
+                                        <div class="small text-muted">@l.SKU @(l.LockedPrice ? "· on this order (price locked)" : "") @(l.QuantityReceived > 0 ? $"· {l.QuantityReceived} received" : "")</div>
+                                    </td>
+                                    <td class="text-end @(l.AvailableQuantity < l.ReorderLevel ? "text-danger fw-semibold" : "")">@l.AvailableQuantity</td>
+                                    <td class="text-end">@l.ReorderLevel</td>
+                                    <td class="text-end">@l.Price.ToString("N2")</td>
+                                    <td>
+                                        <input type="number"
+                                               name="Lines[@i].Quantity"
+                                               value="@l.Quantity"
+                                               min="@(l.QuantityReceived > 0 ? l.QuantityReceived : 0)"
+                                               step="1"
+                                               class="form-control"
+                                               data-qty
+                                               data-val="true"
+                                               data-val-range="Quantity must be 0 or more."
+                                               data-val-range-min="0"
+                                               data-val-range-max="1000000" />
+                                        <span class="field-validation-valid"
+                                              data-valmsg-for="Lines[@i].Quantity"
+                                              data-valmsg-replace="true"></span>
+                                    </td>
+                                    <td class="text-end" data-line-total>–</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="4" class="text-end">
+                                    <span data-line-count>0</span> product(s)</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end" data-grand-total>0.00</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Place order")</button>
+                <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.PurchaseOrderId }) : Url.Action("Index"))"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    }
+}
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

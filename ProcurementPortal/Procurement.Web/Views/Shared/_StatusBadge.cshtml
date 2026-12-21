@@ -1,0 +1,25 @@
+﻿@model string
+@{
+    var css = Model switch
+    {
+        "Pending" => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        "Approved" => "bg-success-subtle text-success-emphasis border border-success-subtle",
+        "Rejected" => "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
+        "Cancelled" => "bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle",
+        "Delivered" => "bg-primary-subtle text-primary-emphasis border border-primary-subtle",
+        "Ordered" => "bg-info-subtle text-info-emphasis border border-info-subtle",
+        "Fulfilled" => "bg-success-subtle text-success-emphasis border border-success-subtle",
+        "Active" => "bg-success-subtle text-success-emphasis border border-success-subtle",
+        "Inactive" => "bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle",
+        "StockIn" => "bg-success-subtle text-success-emphasis border border-success-subtle",
+        "StockOut" => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        _ => "bg-light text-body border"
+    };
+    var text = Model switch
+    {
+        "StockIn" => "Stock in",
+        "StockOut" => "Stock out",
+        _ => Model
+    };
+}
+<span class="badge @css">@text</span>

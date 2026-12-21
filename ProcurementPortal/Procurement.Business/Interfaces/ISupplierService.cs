@@ -21,4 +21,8 @@ public interface ISupplierService
 
     // With the products it offers (active and inactive offers).
     Task<SupplierDto.Details> GetSupplierByIdAsync(int actorId, int supplierId);
+
+    // One page of suppliers, filtered and counted in the database.
+    Task<PagedResult<SupplierDto.ListItem>> GetSuppliersPageAsync(int actorId, PageQuery page,
+        string? search = null, bool? isActive = null);
 }

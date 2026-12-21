@@ -1,0 +1,131 @@
+@model RequestFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? $"Edit {Model.RequestNumber}" : "New purchase request";
+
+    string LineError(int i, string field) =>
+        ViewData.ModelState.TryGetValue($"Items[{i}].{field}", out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : "";
+}
+
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">My requests</a>
+        </li>
+        <li class="breadcrumb-item active">@(Model.IsEdit ? Model.RequestNumber : "New")</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@(Model.IsEdit ? $"Edit {Model.RequestNumber}" : "New purchase request")</h1>
+        <p class="subtitle">@(Model.IsEdit ? "Change the items while the request is still pending. Lines already on the request keep their original price." : "Choose items from the catalog. Prices are locked when you submit.")</p>
+    </div>
+</div>
+
+@if (!Model.Offers.Any())
+{
+    <div class="card">
+        <partial name="_EmptyState"
+                 model="@(new EmptyStateModel("Nothing to order yet", "The catalog has no products available right now. Please check back later.", "Back to my requests", Url.Action("Index")))" />
+    </div>
+}
+else
+{
+    <form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.RequestId" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+        @if (ViewData.ModelState.TryGetValue("Items", out var itemsEntry) && itemsEntry.Errors.Count > 0)
+        {
+            <div class="alert alert-danger py-2">@itemsEntry.Errors[0].ErrorMessage</div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header">Request details</div>
+            <div class="card-body row g-3">
+                <div class="col-md-4">
+                    <label asp-for="RequiredDate" class="form-label"></label>
+                    @if (Model.IsEdit)
+                    {
+                        <input class="form-control" value="@Model.RequiredDate?.ToString("d MMM yyyy")" disabled />
+                    }
+                    else
+                    {
+                        <input asp-for="RequiredDate"
+                               type="date"
+                               class="form-control"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               data-val="true" data-val-required="Choose the date you need the items by." />
+                        <span asp-validation-for="RequiredDate" class="field-validation-error"></span>
+                    }
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="Description" class="form-label"></label>
+                    @if (Model.IsEdit)
+                    {
+                        <textarea class="form-control" rows="2" disabled>@Model.Description</textarea>
+                    }
+                    else
+                    {
+                        <textarea asp-for="Description"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="500"
+                                  placeholder="What are the items for?">
+                        </textarea>
+                        <span asp-validation-for="Description" class="field-validation-error"></span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-lines data-prefix="Items">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Items</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-add-line>+ Add item</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:3rem">#</th>
+                            <th>Product / supplier</th>
+                            <th style="width:9rem">Quantity</th>
+                            <th class="text-end" style="width:9rem">Unit price</th>
+                            <th class="text-end" style="width:9rem">Line total</th>
+                            <th style="width:3rem">
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody data-line-list>
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            @await Html.PartialAsync("_RequestLine", new RequestLineRow(i.ToString(), Model.Items[i], Model.Offers, LineError(i, "ProductSupplierId"), LineError(i, "Quantity")))
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="4" class="text-end">Estimated total</th>
+                            <th class="text-end" data-grand-total>0.00</th>
+                            <th>
+                            </th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <template data-line-template>
+                @await Html.PartialAsync("_RequestLine", new RequestLineRow("__i__", new RequestLineInput(), Model.Offers, "", ""))
+            </template>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit"
+                    class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Submit for approval")</button>
+            <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.RequestId }) : Url.Action("Index"))"
+               class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

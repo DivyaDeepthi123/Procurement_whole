@@ -25,4 +25,9 @@ public interface IApprovalService
 
     // Requests the actor approved or rejected, newest decision first.
     Task<List<PurchaseRequestDto.ListItem>> GetMyDecisionsAsync(int actorId);
+
+    // Every request (any status, cancelled included) of the employees who report to the actor, one page at a
+    // time. search matches the request number or the employee's name.
+    Task<PagedResult<PurchaseRequestDto.ListItem>> GetTeamRequestsAsync(int actorId, PageQuery page,
+        string? status = null, string? search = null);
 }

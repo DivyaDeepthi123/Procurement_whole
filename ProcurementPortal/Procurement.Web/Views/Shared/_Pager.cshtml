@@ -1,0 +1,42 @@
+@model PagerModel
+@{
+    Dictionary<string, string> With(int page)
+    {
+        var values = new Dictionary<string, string>(Model.RouteValues) { ["page"] = page.ToString() };
+        return values;
+    }
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+@if (Model.TotalCount > 0)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <div class="small text-muted">Showing @Model.FirstItem–@Model.LastItem of @Model.TotalCount</div>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Pages">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="With(Model.Page - 1)"
+                           aria-label="Previous">&laquo;</a>
+                    </li>
+                    @for (var p = start; p <= end; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")"
+                            aria-current="@(p == Model.Page ? "page" : null)">
+                            <a class="page-link" asp-action="@Model.Action" asp-all-route-data="With(p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="With(Model.Page + 1)"
+                           aria-label="Next">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

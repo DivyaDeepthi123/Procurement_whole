@@ -19,32 +19,56 @@ public class CategoriesController : ApiControllerBase
 {
     private readonly ICategoryService _categories;
 
-    public CategoriesController(ICategoryService categories) => _categories = categories;
+    public CategoriesController(ICategoryService categories)
+    {
+        _categories = categories;
+    }
 
     /// <summary>Creates a category. data = the new CategoryId.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> Create(CategoryDto.Save dto) =>
-        this.ToCreatedResult(await _categories.CreateCategoryAsync(ActorId, dto));
+    public async Task<IActionResult> Create(CategoryDto.Save dto)
+    {
+        return this.ToCreatedResult(await _categories.CreateCategoryAsync(ActorId, dto));
+    }
 
-    /// <summary>Lists categories with their product count, sorted by name. Optional filter: search (name).</summary>
+    /// <summary>Lists categories with their product count, sorted by name. Optional filters: search (name), isActive.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll([FromQuery] string? search)
+    public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] bool? isActive)
     {
-        var categories = await _categories.GetCategoriesAsync(ActorId, search);
+        var categories = await _categories.GetCategoriesAsync(ActorId, search, isActive);
         return this.Success($"{categories.Count} category(ies).", categories);
     }
 
     /// <summary>Returns one category with its product count.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetById(int id) =>
-        this.Success("Category details.", await _categories.GetCategoryByIdAsync(ActorId, id));
+    public async Task<IActionResult> GetById(int id)
+    {
+        return this.Success("Category details.", await _categories.GetCategoryByIdAsync(ActorId, id));
+    }
 
     /// <summary>Renames a category. Its products keep using it.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Update(int id, CategoryDto.Save dto) =>
-        this.ToActionResult(await _categories.UpdateCategoryAsync(ActorId, id, dto));
+    public async Task<IActionResult> Update(int id, CategoryDto.Save dto)
+    {
+        return this.ToActionResult(await _categories.UpdateCategoryAsync(ActorId, id, dto));
+    }
+
+    /// <summary>Soft-deletes a category: its products keep it, but it can't be chosen for products.</summary>
+    [HttpPost("{id:int}/deactivate")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Deactivate(int id)
+    {
+        return this.ToActionResult(await _categories.DeactivateCategoryAsync(ActorId, id));
+    }
+
+    [HttpPost("{id:int}/reactivate")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reactivate(int id)
+    {
+        return this.ToActionResult(await _categories.ReactivateCategoryAsync(ActorId, id));
+    }
 }

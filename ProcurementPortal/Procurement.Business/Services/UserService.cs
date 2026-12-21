@@ -32,8 +32,8 @@ public class UserService : IUserService
         if (login.Length == 0 || string.IsNullOrEmpty(password))
             throw new UnauthorizedAccessException("Invalid username or password.");
 
-        var user = await _uow.Users.GetByUsernameAsync(login)
-                   ?? await _uow.Users.GetByEmailAsync(login.ToLowerInvariant());
+        var user =
+            await _uow.Users.GetByUsernameAsync(login) ?? await _uow.Users.GetByEmailAsync(login.ToLowerInvariant());
 
         // Same message for an unknown user and a wrong password, so valid logins can't be guessed.
         if (user is null)
@@ -44,7 +44,9 @@ public class UserService : IUserService
             throw new UnauthorizedAccessException("Invalid username or password.");
 
         if (!user.IsActive)
-            throw new UnauthorizedAccessException("Your account has been deactivated. Please contact the system administrator.");
+            throw new UnauthorizedAccessException(
+                "Your account has been deactivated. Please contact the system administrator."
+            );
 
         // The hasher asks for a re-hash when the stored hash uses older settings.
         if (check == PasswordVerificationResult.SuccessRehashNeeded)
@@ -62,8 +64,11 @@ public class UserService : IUserService
     {
         var actor = await GetActorAsync(actorId);
 
-        if (string.IsNullOrEmpty(currentPassword)
-            || _passwordHasher.VerifyHashedPassword(actor, actor.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+        if (
+            string.IsNullOrEmpty(currentPassword)
+            || _passwordHasher.VerifyHashedPassword(actor, actor.PasswordHash, currentPassword)
+                == PasswordVerificationResult.Failed
+        )
             throw new ArgumentException("Your current password is incorrect.");
 
         var weakness = CheckPasswordStrength(newPassword ?? string.Empty);
@@ -104,8 +109,8 @@ public class UserService : IUserService
         var manager = await GetActorInRoleAsync(actorId, "Manager");
         var team = await _uow.Users.GetDirectReportsAsync(manager.UserId);
         return team.Where(u => RoleOf(u) == "Employee")
-                   .Select(u => UserDto.Response.From(u, manager.FullName))
-                   .ToList();
+            .Select(u => UserDto.Response.From(u, manager.FullName))
+            .ToList();
     }
 
     public async Task<UserDto.Response> UpdateTeamMemberAsync(int actorId, int targetId, UserDto.UpdateDTO dto)
@@ -152,7 +157,7 @@ public class UserService : IUserService
             ManagerId = managerId,
             MustChangePassword = true,
             IsActive = true,
-            CreatedAt = DateTime.Now
+            CreatedAt = DateTime.Now,
         };
 
         var password = GeneratePassword();
@@ -161,7 +166,7 @@ public class UserService : IUserService
         await _uow.Users.AddAsync(user);
         await SaveAsync();
 
-        var created = await GetUserAsync(user.UserId);  // reload so Manager is loaded
+        var created = await GetUserAsync(user.UserId); // reload so Manager is loaded
         return new UserDto.Created
         {
             UserId = created.UserId,
@@ -176,11 +181,16 @@ public class UserService : IUserService
             IsActive = created.IsActive,
             MustChangePassword = created.MustChangePassword,
             CreatedAt = created.CreatedAt,
-            TemporaryPassword = password
+            TemporaryPassword = password,
         };
     }
 
-    public async Task<List<UserDto.Response>> GetAllUsersAsync(int actorId, string? search = null, int? roleId = null, bool? isActive = null)
+    public async Task<List<UserDto.Response>> GetAllUsersAsync(
+        int actorId,
+        string? search = null,
+        int? roleId = null,
+        bool? isActive = null
+    )
     {
         await GetActorInRoleAsync(actorId, "SystemAdmin");
 
@@ -196,12 +206,28 @@ public class UserService : IUserService
         {
             var term = search.Trim();
             users = users.Where(u =>
-                u.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                u.Username.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                u.Email.Contains(term, StringComparison.OrdinalIgnoreCase));
+                u.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || u.Username.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || u.Email.Contains(term, StringComparison.OrdinalIgnoreCase)
+            );
         }
 
         return users.Select(u => UserDto.Response.From(u)).ToList();
+    }
+
+    public async Task<PagedResult<UserDto.Response>> GetUsersPageAsync(
+        int actorId,
+        PageQuery page,
+        string? search = null,
+        int? roleId = null,
+        bool? isActive = null
+    )
+    {
+        await GetActorInRoleAsync(actorId, "SystemAdmin");
+
+        var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var users = await _uow.Users.GetPagedAsync(page, term, roleId, isActive);
+        return users.Map(u => UserDto.Response.From(u));
     }
 
     public async Task<UserDto.Response> GetUserByIdAsync(int actorId, int targetId)
@@ -236,10 +262,10 @@ public class UserService : IUserService
                 throw new InvalidOperationException("A user can't be made SystemAdmin; there is only one.");
 
             // A Manager moved to another role would leave their employees without a manager.
-            if (currentRole == "Manager" && newRole != "Manager"
-                && await HasActiveEmployeesAsync(targetId))
+            if (currentRole == "Manager" && newRole != "Manager" && await HasActiveEmployeesAsync(targetId))
                 throw new InvalidOperationException(
-                    $"{user.FullName} still has active employees. Reassign them to another manager first.");
+                    $"{user.FullName} still has active employees. Reassign them to another manager first."
+                );
 
             var managerId = await ResolveManagerIdAsync(newRole, dto.ManagerId, admin, targetId);
             user.RoleId = newRoleEntity.RoleId;
@@ -271,7 +297,8 @@ public class UserService : IUserService
 
         if (RoleOf(user) == "Manager" && await HasActiveEmployeesAsync(targetId))
             throw new InvalidOperationException(
-                $"{user.FullName} still has active employees. Reassign them to another manager before deactivating.");
+                $"{user.FullName} still has active employees. Reassign them to another manager before deactivating."
+            );
 
         user.IsActive = false;
         user.UpdatedAt = DateTime.Now;
@@ -290,10 +317,10 @@ public class UserService : IUserService
 
         // An Employee must report to an active Manager.
         var manager = user.ManagerId is null ? null : await _uow.Users.GetWithDetailsAsync(user.ManagerId.Value);
-        if (RoleOf(user) == "Employee"
-            && (manager is null || !manager.IsActive || RoleOf(manager) != "Manager"))
+        if (RoleOf(user) == "Employee" && (manager is null || !manager.IsActive || RoleOf(manager) != "Manager"))
             throw new InvalidOperationException(
-                $"{user.FullName}'s manager is not an active Manager. Assign an active manager first.");
+                $"{user.FullName}'s manager is not an active Manager. Assign an active manager first."
+            );
 
         user.IsActive = true;
         user.UpdatedAt = DateTime.Now;
@@ -325,8 +352,7 @@ public class UserService : IUserService
 
     // Tracked, with Role and Manager.
     private async Task<User> GetUserAsync(int userId) =>
-        await _uow.Users.GetWithDetailsAsync(userId)
-        ?? throw new KeyNotFoundException($"User {userId} was not found.");
+        await _uow.Users.GetWithDetailsAsync(userId) ?? throw new KeyNotFoundException($"User {userId} was not found.");
 
     private static bool IsOwnEmployee(User manager, User target) =>
         RoleOf(target) == "Employee" && target.ManagerId == manager.UserId;
@@ -346,7 +372,7 @@ public class UserService : IUserService
         {
             "SystemAdmin" => true,
             "Manager" => IsOwnEmployee(actor, target),
-            _ => false
+            _ => false,
         };
 
         if (!allowed)
@@ -399,8 +425,7 @@ public class UserService : IUserService
     }
 
     private async Task<Role> GetRoleAsync(int roleId) =>
-        await _uow.Roles.GetByIdAsync(roleId)
-        ?? throw new ArgumentException($"Role {roleId} does not exist.");
+        await _uow.Roles.GetByIdAsync(roleId) ?? throw new ArgumentException($"Role {roleId} does not exist.");
 
     private static string CleanName(string? value, string field)
     {
@@ -424,8 +449,9 @@ public class UserService : IUserService
     // If taken, a number is added: rkumar2, rkumar3, ...
     private async Task<string> GenerateUsernameAsync(string firstName, string lastName)
     {
-        var baseName = new string($"{firstName[..1]}{lastName}".ToLowerInvariant()
-                                  .Where(char.IsLetterOrDigit).ToArray());
+        var baseName = new string(
+            $"{firstName[..1]}{lastName}".ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()
+        );
         if (baseName.Length == 0)
             baseName = "user";
         if (baseName.Length > 45)
@@ -444,8 +470,12 @@ public class UserService : IUserService
     {
         if (password.Length < 8)
             return "The new password must be at least 8 characters long.";
-        if (!password.Any(char.IsUpper) || !password.Any(char.IsLower) || !password.Any(char.IsDigit)
-            || password.All(char.IsLetterOrDigit))
+        if (
+            !password.Any(char.IsUpper)
+            || !password.Any(char.IsLower)
+            || !password.Any(char.IsDigit)
+            || password.All(char.IsLetterOrDigit)
+        )
             return "The new password must contain an upper-case letter, a lower-case letter, a digit and a symbol.";
         return null;
     }
@@ -464,7 +494,7 @@ public class UserService : IUserService
             upper[RandomNumberGenerator.GetInt32(upper.Length)],
             lower[RandomNumberGenerator.GetInt32(lower.Length)],
             digits[RandomNumberGenerator.GetInt32(digits.Length)],
-            symbols[RandomNumberGenerator.GetInt32(symbols.Length)]
+            symbols[RandomNumberGenerator.GetInt32(symbols.Length)],
         };
         while (chars.Count < 10)
             chars.Add(all[RandomNumberGenerator.GetInt32(all.Length)]);

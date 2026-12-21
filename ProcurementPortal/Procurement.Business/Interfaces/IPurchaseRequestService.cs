@@ -26,6 +26,29 @@ public interface IPurchaseRequestService
 
     // ---- SystemAdmin only, read only
     // from / to are dates on CreatedAt (to includes that whole day). Throws ArgumentException if from is after to.
-    Task<List<PurchaseRequestDto.ListItem>> GetAllRequestsAsync(int actorId, string? status = null, int? employeeId = null,
-        DateTime? from = null, DateTime? to = null);
+    Task<List<PurchaseRequestDto.ListItem>> GetAllRequestsAsync(
+        int actorId,
+        string? status = null,
+        int? employeeId = null,
+        DateTime? from = null,
+        DateTime? to = null
+    );
+
+    // Paged versions of GetMyRequests and GetAllRequests, filtered and counted in the database.
+    // search matches the request number (and, for GetAllRequestsPage, the employee's name).
+    Task<PagedResult<PurchaseRequestDto.ListItem>> GetMyRequestsPageAsync(
+        int actorId,
+        PageQuery page,
+        string? status = null,
+        string? search = null
+    );
+    Task<PagedResult<PurchaseRequestDto.ListItem>> GetAllRequestsPageAsync(
+        int actorId,
+        PageQuery page,
+        string? status = null,
+        int? employeeId = null,
+        DateTime? from = null,
+        DateTime? to = null,
+        string? search = null
+    );
 }

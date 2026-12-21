@@ -25,7 +25,13 @@ public class SupplierService : ISupplierService
     }
 
     // Cleaned descriptive columns of a supplier, shared by create and update.
-    private sealed record SupplierFields(string Name, string? ContactPerson, string? Email, string? Phone, string? Address);
+    private sealed record SupplierFields(
+        string Name,
+        string? ContactPerson,
+        string? Email,
+        string? Phone,
+        string? Address
+    );
 
     public async Task<ServiceResult<int>> CreateSupplierAsync(int actorId, SupplierDto.Create dto)
     {
@@ -44,7 +50,7 @@ public class SupplierService : ISupplierService
             Phone = fields.Phone,
             Address = fields.Address,
             IsActive = true,
-            CreatedAt = DateTime.Now
+            CreatedAt = DateTime.Now,
         };
         await _uow.Suppliers.AddAsync(supplier);
         if (await TrySaveAsync(_uow, _logger) is { } saveError)
@@ -102,8 +108,12 @@ public class SupplierService : ISupplierService
         if (await TrySaveAsync(_uow, _logger) is { } saveError2)
             return ServiceResult.Conflict(saveError2);
 
-        _logger.LogInformation("User {ActorId} updated supplier {SupplierId}. Changed fields: {Fields}.",
-            actorId, supplierId, string.Join(", ", changed));
+        _logger.LogInformation(
+            "User {ActorId} updated supplier {SupplierId}. Changed fields: {Fields}.",
+            actorId,
+            supplierId,
+            string.Join(", ", changed)
+        );
         return ServiceResult.Ok($"Supplier '{supplier.SupplierName}' was updated.");
     }
 
@@ -113,7 +123,24 @@ public class SupplierService : ISupplierService
     public Task<ServiceResult> ReactivateSupplierAsync(int actorId, int supplierId) =>
         SetActiveAsync(actorId, supplierId, active: true);
 
-    public async Task<List<SupplierDto.ListItem>> GetSuppliersAsync(int actorId, string? search = null, bool? isActive = null)
+    public async Task<PagedResult<SupplierDto.ListItem>> GetSuppliersPageAsync(
+        int actorId,
+        PageQuery page,
+        string? search = null,
+        bool? isActive = null
+    )
+    {
+        await RequireActorAsync(_uow, actorId, "InventoryAdmin");
+
+        var suppliers = await _uow.Suppliers.GetPagedAsync(page, CleanOptional(search), isActive);
+        return suppliers.Map(s => ToListItem(s, new SupplierDto.ListItem()));
+    }
+
+    public async Task<List<SupplierDto.ListItem>> GetSuppliersAsync(
+        int actorId,
+        string? search = null,
+        bool? isActive = null
+    )
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
@@ -126,9 +153,10 @@ public class SupplierService : ISupplierService
         {
             var term = search.Trim();
             suppliers = suppliers.Where(s =>
-                s.SupplierName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                (s.ContactPerson?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (s.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+                s.SupplierName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (s.ContactPerson?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (s.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+            );
         }
 
         return suppliers.Select(s => ToListItem(s, new SupplierDto.ListItem())).ToList();
@@ -138,14 +166,15 @@ public class SupplierService : ISupplierService
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
-        var supplier = await _uow.Suppliers.GetWithProductsAsync(supplierId)
-                       ?? throw new KeyNotFoundException($"Supplier {supplierId} was not found.");
+        var supplier =
+            await _uow.Suppliers.GetWithProductsAsync(supplierId)
+            ?? throw new KeyNotFoundException($"Supplier {supplierId} was not found.");
 
         var details = ToListItem(supplier, new SupplierDto.Details());
         details.Address = supplier.Address;
         details.CreatedAt = supplier.CreatedAt;
-        details.Products = supplier.ProductSuppliers
-            .OrderByDescending(ps => ps.IsActive)
+        details.Products = supplier
+            .ProductSuppliers.OrderByDescending(ps => ps.IsActive)
             .ThenBy(ps => ps.Product.ProductName)
             .Select(ps => new SupplierDto.ProductOffer
             {
@@ -156,7 +185,9 @@ public class SupplierService : ISupplierService
                 ProductIsActive = ps.Product.IsActive,
                 SupplierPrice = ps.SupplierPrice,
                 IsPreferred = ps.IsPreferred,
-                IsActive = ps.IsActive
+                IsActive = ps.IsActive,
+                QuantityInStock = ps.QuantityInStock,
+                ReorderLevel = ps.ReorderLevel,
             })
             .ToList();
         return details;
@@ -180,28 +211,41 @@ public class SupplierService : ISupplierService
         if (await TrySaveAsync(_uow, _logger) is { } saveError3)
             return ServiceResult.Conflict(saveError3);
 
-        _logger.LogInformation("User {ActorId} {Action} supplier {SupplierId}.",
-            actorId, active ? "reactivated" : "deactivated", supplierId);
+        _logger.LogInformation(
+            "User {ActorId} {Action} supplier {SupplierId}.",
+            actorId,
+            active ? "reactivated" : "deactivated",
+            supplierId
+        );
         return ServiceResult.Ok($"'{supplier.SupplierName}' was {(active ? "reactivated" : "deactivated")}.");
     }
 
-    private static SupplierFields Clean(string? name, string? contactPerson, string? email, string? phone, string? address) =>
-        new(CleanText(name),
+    private static SupplierFields Clean(
+        string? name,
+        string? contactPerson,
+        string? email,
+        string? phone,
+        string? address
+    ) =>
+        new(
+            CleanText(name),
             CleanOptional(contactPerson),
             CleanOptional(email)?.ToLowerInvariant(),
             CleanOptional(phone),
-            CleanOptional(address));
+            CleanOptional(address)
+        );
 
     // Lengths, email format, and name not matching another supplier (ignoring capital letters and
     // extra spaces; the supplier being edited is left out of the check).
     // Returns null when everything is fine; a name clash is a Conflict, anything else a validation failure.
     private async Task<ServiceResult?> CheckSupplierAsync(SupplierFields f, int? excludeSupplierId)
     {
-        var error = CheckRequired(f.Name, "Supplier name", NameMaxLength)
-                    ?? CheckOptional(f.ContactPerson, "Contact person", ContactMaxLength)
-                    ?? CheckOptional(f.Email, "Email", EmailMaxLength)
-                    ?? CheckOptional(f.Phone, "Phone", PhoneMaxLength)
-                    ?? CheckOptional(f.Address, "Address", AddressMaxLength);
+        var error =
+            CheckRequired(f.Name, "Supplier name", NameMaxLength)
+            ?? CheckOptional(f.ContactPerson, "Contact person", ContactMaxLength)
+            ?? CheckOptional(f.Email, "Email", EmailMaxLength)
+            ?? CheckOptional(f.Phone, "Phone", PhoneMaxLength)
+            ?? CheckOptional(f.Address, "Address", AddressMaxLength);
         if (error is not null)
             return ServiceResult.Fail(error);
 
@@ -217,7 +261,8 @@ public class SupplierService : ISupplierService
         return null;
     }
 
-    private static T ToListItem<T>(Supplier s, T item) where T : SupplierDto.ListItem
+    private static T ToListItem<T>(Supplier s, T item)
+        where T : SupplierDto.ListItem
     {
         item.SupplierId = s.SupplierId;
         item.SupplierName = s.SupplierName;

@@ -1,0 +1,52 @@
+﻿@model RequestLineRow
+@{
+    var name = $"Items[{Model.Index}]";
+    var selected = Model.Line.ProductSupplierId;
+}
+<tr data-line>
+    <td class="text-muted" data-line-number>@(int.TryParse(Model.Index, out var n) ? n + 1 : 0)</td>
+    <td>
+        <select name="@(name).ProductSupplierId"
+                class="form-select @(Model.OfferError.Length > 0 ? "input-validation-error" : "")"
+                data-price-source
+                data-val="true" data-val-required="Choose a product and supplier.">
+            <option value="">Choose a product…</option>
+            @foreach (var g in Model.Offers.GroupBy(o => o.ProductName))
+            {
+                <optgroup label="@g.Key">
+                    @foreach (var o in g)
+                    {
+                        var isSelected = selected == o.ProductSupplierId;
+                        var label = $"{o.ProductName} — {o.SupplierName} @ {o.Price:N2}{(o.IsPreferred ? " (preferred)" : "")}{(o.InStock ? "" : " (out of stock)")}";
+                        <option value="@o.ProductSupplierId"
+                                data-price="@o.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                selected="@isSelected"
+                                disabled="@(!o.InStock && !isSelected)">@label</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <span class="@(Model.OfferError.Length > 0 ? "field-validation-error" : "field-validation-valid")"
+              data-valmsg-for="@(name).ProductSupplierId"
+              data-valmsg-replace="true">@Model.OfferError</span>
+    </td>
+    <td>
+        <input type="number" name="@(name).Quantity" value="@Model.Line.Quantity" min="1" max="100000" step="1"
+               class="form-control @(Model.QuantityError.Length > 0 ? "input-validation-error" : "")" data-qty
+               data-val="true" data-val-required="Enter a quantity."
+               data-val-range="Quantity must be between 1 and 100,000."
+               data-val-range-min="1"
+               data-val-range-max="100000" />
+        <span class="@(Model.QuantityError.Length > 0 ? "field-validation-error" : "field-validation-valid")"
+              data-valmsg-for="@(name).Quantity"
+              data-valmsg-replace="true">@Model.QuantityError</span>
+    </td>
+    <td class="text-end" data-line-price>–</td>
+    <td class="text-end" data-line-total>–</td>
+    <td class="text-end">
+        <button type="button"
+                class="btn btn-sm btn-outline-danger"
+                data-remove-line
+                aria-label="Remove item">&times;</button>
+    </td>
+</tr>

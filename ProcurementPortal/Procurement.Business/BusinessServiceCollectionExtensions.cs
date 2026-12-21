@@ -18,7 +18,6 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<IStockService, StockService>();
         services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
         services.AddScoped<IApprovalService, ApprovalService>();
-        services.AddScoped<IDeliveryService, DeliveryService>();
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         return services;
     }

@@ -14,7 +14,11 @@ public interface ICategoryService
     Task<ServiceResult> UpdateCategoryAsync(int actorId, int categoryId, CategoryDto.Save dto);
 
     // Sorted by name. search matches the name.
-    Task<List<CategoryDto.ListItem>> GetCategoriesAsync(int actorId, string? search = null);
+    Task<List<CategoryDto.ListItem>> GetCategoriesAsync(int actorId, string? search = null, bool? isActive = null);
 
     Task<CategoryDto.ListItem> GetCategoryByIdAsync(int actorId, int categoryId);
+
+    // Soft delete. Products keep an inactive category, but it can't be chosen for a product.
+    Task<ServiceResult> DeactivateCategoryAsync(int actorId, int categoryId);
+    Task<ServiceResult> ReactivateCategoryAsync(int actorId, int categoryId);
 }

@@ -1,0 +1,9 @@
+﻿@model EmptyStateModel
+<div class="empty-state py-4 px-3">
+    <p class="fw-semibold mb-1">@Model.Title</p>
+    <p class="text-muted mb-3">@Model.Message</p>
+    @if (Model.ActionText is not null && Model.ActionUrl is not null)
+    {
+        <a href="@Model.ActionUrl" class="btn btn-primary">@Model.ActionText</a>
+    }
+</div>

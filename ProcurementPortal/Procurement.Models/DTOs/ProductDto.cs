@@ -17,10 +17,14 @@ public static class ProductDto
 
         // At most one preferred supplier per product.
         public bool IsPreferred { get; set; }
+
+        // This offer is low (reorder list, suggestions) when its own stock is below this level.
+        [Range(0, int.MaxValue)]
+        public int ReorderLevel { get; set; } = 10;
     }
 
     // ---- InventoryAdmin creating a product with its supplier offers.
-    // Stock always starts at 0: it only goes up through StockService.RecordStockIn.
+    // Stock always starts at 0: it only goes up when a purchase order for it is received (Fulfilled).
     public class Create
     {
         [Required, MaxLength(150)]
@@ -33,7 +37,8 @@ public static class ProductDto
         [Required]
         public int CategoryId { get; set; }
 
-        // Reorder level is per product (Products.ReorderLevel), shared by all its suppliers.
+        // Product-wide reorder level (Products.ReorderLevel): the product is low when its total stock is below it.
+        // Each supplier offer also has its own reorder level (SupplierOffer.ReorderLevel).
         [Range(0, int.MaxValue)]
         public int ReorderLevel { get; set; } = 10;
 
@@ -41,7 +46,7 @@ public static class ProductDto
     }
 
     // ---- InventoryAdmin editing a product's descriptive columns.
-    // Id, CreatedAt, IsActive, stock and reorder level are never changed here.
+    // Id, CreatedAt, IsActive and stock are never changed here.
     public class Update
     {
         [Required, MaxLength(150)]
@@ -52,9 +57,13 @@ public static class ProductDto
 
         [Required]
         public int CategoryId { get; set; }
+
+        // Product-wide reorder level. Null leaves it unchanged.
+        [Range(0, int.MaxValue)]
+        public int? ReorderLevel { get; set; }
     }
 
-    // ---- Price of one supplier offer and the product's reorder level.
+    // ---- Price and reorder level of one supplier offer (both stored on ProductSuppliers).
     public class PriceAndReorder
     {
         [Range(0.01, 99999999.99)]
@@ -95,6 +104,11 @@ public static class ProductDto
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
         public bool IsActive { get; set; }
+
+        // Stock bought from this supplier and the offer's own reorder level.
+        public int QuantityInStock { get; set; }
+        public int ReorderLevel { get; set; }
+        public bool IsLow => IsActive && QuantityInStock < ReorderLevel;
     }
 
     // ---- One orderable offer in the employee catalog. Never contains the stock quantity.

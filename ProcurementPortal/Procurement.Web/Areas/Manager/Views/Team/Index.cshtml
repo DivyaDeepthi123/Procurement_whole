@@ -1,0 +1,97 @@
+@model TeamListViewModel
+@{
+    ViewData["Title"] = "My team";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-header">
+    <div>
+        <h1>My team</h1>
+        <p class="subtitle">Employees who report to you</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-6">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Name, username or email" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" selected="@(Model.Status == "active")">Active</option>
+            <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Members.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No team members match", "Try a different search or status.")
+            : new EmptyStateModel("No one reports to you yet", "The system administrator assigns employees to managers when creating them."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Members.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@u.FullName</td>
+                            <td><code>@u.Username</code></td>
+                            <td>@u.Email</td>
+                            <td><partial name="_StatusBadge" model="@(u.IsActive ? "Active" : "Inactive")" /></td>
+                            <td class="table-actions">
+                                <a asp-action="Edit"
+                                   asp-route-id="@u.UserId"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                @if (u.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@u.UserId" method="post"
+                                          data-confirm="Deactivate @u.FullName? They will no longer be able to sign in or raise requests."
+                                          data-confirm-title="Deactivate employee" data-confirm-button="Deactivate">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactivate" asp-route-id="@u.UserId" method="post"
+                                          data-confirm="Reactivate @u.FullName?"
+                                          data-confirm-title="Reactivate employee"
+                                          data-confirm-button="Reactivate" data-confirm-variant="success">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

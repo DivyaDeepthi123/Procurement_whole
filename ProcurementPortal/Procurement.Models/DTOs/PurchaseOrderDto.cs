@@ -76,16 +76,21 @@ public static class PurchaseOrderDto
         public List<SuggestionItem> Items { get; set; } = new();
     }
 
-    // ---- A product below its reorder level that this supplier offers.
+    // ---- An offer of this supplier whose own stock is below its own reorder level.
     public class SuggestionItem
     {
+        public int ProductSupplierId { get; set; }
         public int ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
         public string SKU { get; set; } = string.Empty;
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
+        // Offer-level values (ProductSuppliers.QuantityInStock / ReorderLevel).
         public int AvailableQuantity { get; set; }
         public int ReorderLevel { get; set; }
+
+        // The product's total stock over all its suppliers.
+        public int ProductAvailableQuantity { get; set; }
 
         // (ReorderLevel x 2) - AvailableQuantity, never below 1.
         public int SuggestedQuantity { get; set; }

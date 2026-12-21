@@ -1,0 +1,34 @@
+@model PurchaseRequestDto.Details
+@{
+    ViewData["Title"] = Model.RequestNumber;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">My requests</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.RequestNumber</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@Model.RequestNumber</h1>
+        <p class="subtitle">Submitted @Model.CreatedAt.ToString("d MMM yyyy")</p>
+    </div>
+    @if (Model.Status == "Pending")
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.RequestId" class="btn btn-outline-primary">Edit items</a>
+            <form asp-action="Cancel" asp-route-id="@Model.RequestId" method="post"
+                  data-confirm="Cancel request @Model.RequestNumber? This can't be undone."
+                  data-confirm-title="Cancel request"
+                  data-confirm-button="Cancel request">
+                <button type="submit" class="btn btn-outline-danger">Cancel request</button>
+            </form>
+        </div>
+    }
+</div>
+
+<partial name="_RequestDetails" model="Model" />

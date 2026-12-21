@@ -1,0 +1,118 @@
+﻿@model ProductListViewModel
+@{
+    ViewData["Title"] = "Products";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-header">
+    <div>
+        <h1>Products</h1>
+        <p class="subtitle">Stock levels, reorder levels and suppliers</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">New product</a>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-5">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Product name or code" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" selected="@(Model.Status == "active")">Active</option>
+            <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="lowStock">Stock</label>
+        <select id="lowStock" name="lowStock" class="form-select">
+            <option value="false">All levels</option>
+            <option value="true" selected="@Model.LowStockOnly">Below reorder level</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Products.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No products match", "Try a different search or filter.")
+            : new EmptyStateModel("No products yet", "Add a category and a supplier first, then create your first product.", "Create a product", Url.Action("Create")))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th class="text-end">In stock</th>
+                        <th class="text-end">Reorder level</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Products.Items)
+                    {
+                        var low = p.AvailableQuantity < p.ReorderLevel;
+                        <tr>
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@p.ProductId"
+                                   class="fw-semibold text-decoration-none">@p.ProductName</a>
+                                <div class="small text-muted">@p.SKU</div>
+                            </td>
+                            <td>@p.CategoryName</td>
+                            <td class="text-end @(low ? "text-danger fw-semibold" : "")">@p.AvailableQuantity</td>
+                            <td class="text-end">@p.ReorderLevel</td>
+                            <td>
+                                <partial name="_StatusBadge" model="@(p.IsActive ? "Active" : "Inactive")" />
+                                @if (low && p.IsActive) { <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Low stock</span> }
+                            </td>
+                            <td class="table-actions">
+                                <a asp-action="Edit"
+                                   asp-route-id="@p.ProductId"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                @if (p.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@p.ProductId" method="post"
+                                          data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog."
+                                          data-confirm-title="Deactivate product"
+                                          data-confirm-button="Deactivate">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactivate" asp-route-id="@p.ProductId" method="post"
+                                          data-confirm="Reactivate @p.ProductName?"
+                                          data-confirm-title="Reactivate product"
+                                          data-confirm-button="Reactivate"
+                                          data-confirm-variant="success">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

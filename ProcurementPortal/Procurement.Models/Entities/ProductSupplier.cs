@@ -23,10 +23,20 @@ public class ProductSupplier
 
     public bool IsPreferred { get; set; } = false;
 
+    // Units in stock that were bought from this supplier. Products.AvailableQuantity is the sum over the
+    // product's offers; both are changed together by every stock movement.
+    public int QuantityInStock { get; set; } = 0;
+
+    // This offer is "low" (shown in the reorder list and suggestions) when QuantityInStock is below it.
+    public int ReorderLevel { get; set; } = 10;
+
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }
 
     // Request lines that chose this offer.
     public ICollection<PurchaseRequestItem> PurchaseRequestItems { get; set; } = new List<PurchaseRequestItem>();
+
+    // Stock movements of this offer's stock.
+    public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
 }

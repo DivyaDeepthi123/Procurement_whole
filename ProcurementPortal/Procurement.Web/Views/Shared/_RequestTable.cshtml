@@ -1,0 +1,36 @@
+@model RequestTableModel
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Request</th>
+                @if (Model.ShowEmployee) { <th>Employee</th> }
+                <th>Submitted</th>
+                <th>Required by</th>
+                <th class="text-end">Estimated total</th>
+                <th>Status</th>
+                @if (Model.ShowApprover) { <th>Decided by</th> }
+                @if (Model.DetailsUrl is not null) { <th></th> }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Items)
+            {
+                var url = Model.DetailsUrl?.Invoke(r);
+                <tr>
+                    <td class="fw-semibold">
+                        @if (url is not null) { <a href="@url" class="text-decoration-none">@r.RequestNumber</a> } else { @r.RequestNumber }
+                    </td>
+                    @if (Model.ShowEmployee) { <td>@r.EmployeeName</td> }
+                    <td>@r.CreatedAt.ToString("d MMM yyyy")</td>
+                    <td>@r.RequiredDate.ToString("d MMM yyyy")</td>
+                    <td class="text-end">@r.EstimatedTotal.ToString("N2")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                    @if (Model.ShowApprover) { <td>@(r.ApproverName ?? "–")</td> }
+                    @if (url is not null) { <td class="text-end"><a href="@url" class="btn btn-sm btn-outline-primary">View</a></td> }
+                    else if (Model.DetailsUrl is not null) { <td></td> }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

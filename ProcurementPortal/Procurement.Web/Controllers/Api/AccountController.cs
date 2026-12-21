@@ -37,14 +37,18 @@ public class AccountController : ApiControllerBase
     /// <summary>Returns the logged-in user's profile.</summary>
     [HttpGet("profile")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetProfile() =>
-        this.Success("Your profile.", await _users.GetMyProfileAsync(ActorId));
+    public async Task<IActionResult> GetProfile()
+    {
+        return this.Success("Your profile.", await _users.GetMyProfileAsync(ActorId));
+    }
 
     /// <summary>Updates the logged-in user's first name, last name and email.</summary>
     [HttpPut("profile")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateProfile(UserDto.UpdateDTO dto) =>
-        this.Success("Your profile was updated.", await _users.UpdateMyProfileAsync(ActorId, dto));
+    public async Task<IActionResult> UpdateProfile(UserDto.UpdateDTO dto)
+    {
+        return this.Success("Your profile was updated.", await _users.UpdateMyProfileAsync(ActorId, dto));
+    }
 
     /// <summary>Changes the password (also allowed while a temporary password must be changed) and returns a new token.</summary>
     [HttpPost("change-password")]
@@ -53,7 +57,9 @@ public class AccountController : ApiControllerBase
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
         var user = await _users.ChangePasswordAsync(ActorId, request.CurrentPassword, request.NewPassword);
-        return this.Success("Your password was changed. Use the new token from now on.",
-            AuthController.CreateLoginResponse(_tokens, user));
+        return this.Success(
+            "Your password was changed. Use the new token from now on.",
+            AuthController.CreateLoginResponse(_tokens, user)
+        );
     }
 }

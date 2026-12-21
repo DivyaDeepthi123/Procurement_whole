@@ -7,7 +7,8 @@ using Procurement.Web.Api.Errors;
 
 namespace Procurement.Web.Controllers.Api;
 
-// InventoryAdmin: stock.
+// InventoryAdmin: stock (read only). Stock goes in when a purchase order is received (Fulfilled)
+// and out when a manager approves a purchase request.
 [Route("api/stock")]
 [Authorize(Roles = ApiRoles.InventoryAdmin)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -19,15 +20,12 @@ public class StockController : ApiControllerBase
 {
     private readonly IStockService _stock;
 
-    public StockController(IStockService stock) => _stock = stock;
+    public StockController(IStockService stock)
+    {
+        _stock = stock;
+    }
 
-    /// <summary>Records goods received for one supplier offer against an Ordered purchase order.</summary>
-    [HttpPost("offers/{productSupplierId:int}/stock-in")]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> RecordStockIn(int productSupplierId, StockDto.StockIn dto) =>
-        this.ToActionResult(await _stock.RecordStockInAsync(ActorId, productSupplierId, dto));
-
-    /// <summary>Active offers whose product is below its reorder level.</summary>
+    /// <summary>Active offers whose own stock is below their own reorder level.</summary>
     [HttpGet("reorder-list")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetReorderList()
@@ -39,7 +37,11 @@ public class StockController : ApiControllerBase
     /// <summary>Stock movements, newest first. Optional filters: from, to (dates, to includes the whole day), productId.</summary>
     [HttpGet("transactions")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTransactions([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int? productId)
+    public async Task<IActionResult> GetTransactions(
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int? productId
+    )
     {
         var transactions = await _stock.GetTransactionsAsync(ActorId, from, to, productId);
         return this.Success($"{transactions.Count} transaction(s).", transactions);

@@ -1,25 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Procurement.Models.DTOs;
 
 // All data passed in and out of IStockService.
 public static class StockDto
 {
-    // ---- Goods received from a supplier.
-    // The database requires every StockIn to name the purchase order it was received against.
-    public class StockIn
-    {
-        [Required]
-        public int PurchaseOrderId { get; set; }
-
-        [Range(1, int.MaxValue)]
-        public int Quantity { get; set; }
-
-        [MaxLength(300)]
-        public string? Remarks { get; set; }
-    }
-
-    // ---- A supplier offer whose product is below its reorder level.
+    // ---- A supplier offer whose own stock is below its own reorder level.
     public class ReorderItem
     {
         public int ProductSupplierId { get; set; }
@@ -31,9 +15,12 @@ public static class StockDto
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
 
-        // Product-level values (Products.AvailableQuantity / ReorderLevel).
+        // Offer-level values (ProductSuppliers.QuantityInStock / ReorderLevel).
         public int AvailableQuantity { get; set; }
         public int ReorderLevel { get; set; }
+
+        // The product's total stock over all its suppliers (Products.AvailableQuantity).
+        public int ProductAvailableQuantity { get; set; }
     }
 
     // ---- One stock movement.
@@ -44,6 +31,10 @@ public static class StockDto
         public int ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
 
+        // The supplier whose stock moved (null on movements recorded before stock was kept per supplier).
+        public int? ProductSupplierId { get; set; }
+        public string? SupplierName { get; set; }
+
         // "StockIn" or "StockOut".
         public string TransactionType { get; set; } = string.Empty;
         public int Quantity { get; set; }
@@ -53,5 +44,6 @@ public static class StockDto
         public int? PurchaseRequestId { get; set; }
         public string? Remarks { get; set; }
         public string PerformedByName { get; set; } = string.Empty;
+
     }
 }

@@ -1,0 +1,103 @@
+@model SupplierListViewModel
+@{
+    ViewData["Title"] = "Suppliers";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-header">
+    <div>
+        <h1>Suppliers</h1>
+        <p class="subtitle">Companies you buy products from</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">New supplier</a>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-6">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Name, contact person or email" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" selected="@(Model.Status == "active")">Active</option>
+            <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Suppliers.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No suppliers match", "Try a different search or status.")
+            : new EmptyStateModel("No suppliers yet", "Add your first supplier, then link it to products with its prices.", "Add a supplier", Url.Action("Create")))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Suppliers.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@s.SupplierId"
+                                   class="fw-semibold text-decoration-none">@s.SupplierName</a>
+                            </td>
+                            <td>@(s.ContactPerson ?? "–")<div class="small text-muted">@s.Email</div></td>
+                            <td>@(s.Phone ?? "–")</td>
+                            <td><partial name="_StatusBadge" model="@(s.IsActive ? "Active" : "Inactive")" /></td>
+                            <td class="table-actions">
+                                <a asp-action="Edit"
+                                   asp-route-id="@s.SupplierId"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                @if (s.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@s.SupplierId" method="post"
+                                          data-confirm="Deactivate @s.SupplierName? Its offers will no longer appear in the employee catalog and no new orders can be placed with it."
+                                          data-confirm-title="Deactivate supplier" data-confirm-button="Deactivate">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactivate" asp-route-id="@s.SupplierId" method="post"
+                                          data-confirm="Reactivate @s.SupplierName?"
+                                          data-confirm-title="Reactivate supplier"
+                                          data-confirm-button="Reactivate"
+                                          data-confirm-variant="success">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

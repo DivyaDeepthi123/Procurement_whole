@@ -1,3 +1,4 @@
+using Procurement.Models.DTOs;
 using Procurement.Models.Entities;
 
 namespace Procurement.Data.Repositories.Interfaces;
@@ -21,4 +22,8 @@ public interface IPurchaseOrderRepository : IRepository<PurchaseOrder>
 
     // Highest number for the prefix (e.g. "PO-2026-0007"), or null. Used to generate the next one.
     Task<string?> GetLatestOrderNumberAsync(string prefix);
+
+    // One page, with Supplier and CreatedByUser, newest first. "search" matches the order number or supplier name.
+    Task<PagedResult<PurchaseOrder>> GetPagedAsync(PageQuery page, string? status = null, int? supplierId = null,
+        DateTime? from = null, DateTime? to = null, string? search = null);
 }

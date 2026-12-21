@@ -3,40 +3,36 @@ using Procurement.Business;
 using Procurement.Data.Context;
 using Procurement.Data.Repositories;
 using Procurement.Data.Seed;
-using Microsoft.AspNetCore.Authentication.JwtBearer;   
-using Microsoft.Identity.Web;
 using Procurement.Web.Api;
 using Procurement.Web.Api.Auth;
+using Procurement.Web.Auth;
 using Procurement.Web.ErrorHandling;
 
-// Load .env (searched upward from the working directory) into environment variables,
-// before the builder reads configuration. Real environment variables take precedence.
 DotNetEnv.Env.NoClobber().TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
 // Repositories and IUnitOfWork (Procurement.Data/Repositories).
 builder.Services.AddRepositories();
 
-// Business services (Procurement.Business/Services).
 builder.Services.AddBusinessServices();
 
-builder.Services.AddControllersWithViews();
+// API endpoints are left out of the pages' link generation: Routing/PagesOnlyLinkGenerationConvention.cs.
+builder.Services.AddControllersWithViews(options =>
+    options.Conventions.Add(new Procurement.Web.Routing.PagesOnlyLinkGenerationConvention())
+);
 
-// Every unhandled exception, for the API and the pages: ErrorHandling/GlobalExceptionHandler.cs.
 builder.Services.AddGlobalExceptionHandler();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+// Pages: sign-in cookie (default scheme). Azure AD bearer tokens stay registered as "Bearer": Auth/PortalAuthSetup.cs.
+builder.Services.AddPortalAuthentication(builder.Configuration);
 
-// JSON API under /api/*: our own JWT login (scheme ApiJwt), token service, ProblemDetails.
 builder.Services.AddApi(builder.Configuration);
 builder.Services.AddApiSwagger();
 
@@ -64,10 +60,13 @@ if (app.Environment.IsDevelopment())
     app.UseApiSwagger();
 
 // Pages (everything else): unknown URLs and other empty error responses (404, 403, ...) get the friendly error page.
-app.UseWhen(context => !ApiAuth.IsApiRequest(context), pages =>
-{
-    pages.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
-});
+app.UseWhen(
+    context => !ApiAuth.IsApiRequest(context),
+    pages =>
+    {
+        pages.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+    }
+);
 
 if (!app.Environment.IsDevelopment())
 {
@@ -78,12 +77,14 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+
 // Authentication must come after routing (so [Authorize] on the endpoint is known) and before authorization.
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+// Role areas (Admin, Inventory, Manager, Employee) and Identity (login, profile, password).
+app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
+
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

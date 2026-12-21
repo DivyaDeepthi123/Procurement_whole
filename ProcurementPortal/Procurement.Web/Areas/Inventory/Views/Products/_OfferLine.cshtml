@@ -1,0 +1,52 @@
+@model OfferLineRow
+@{
+    var name = $"Suppliers[{Model.Index}]";
+}
+<tr data-line>
+    <td class="text-muted" data-line-number>@(int.TryParse(Model.Index, out var n) ? n + 1 : 0)</td>
+    <td>
+        <select name="@(name).SupplierId"
+                class="form-select @(Model.SupplierError.Length > 0 ? "input-validation-error" : "")"
+                data-val="true" data-val-required="Choose a supplier.">
+            <option value="">Choose a supplier…</option>
+            @foreach (var s in Model.Suppliers)
+            {
+                <option value="@s.SupplierId"
+                        selected="@(Model.Line.SupplierId == s.SupplierId)">@s.SupplierName</option>
+            }
+        </select>
+        <span class="@(Model.SupplierError.Length > 0 ? "field-validation-error" : "field-validation-valid")"
+              data-valmsg-for="@(name).SupplierId"
+              data-valmsg-replace="true">@Model.SupplierError</span>
+    </td>
+    <td>
+        <input type="number"
+               name="@(name).SupplierPrice"
+               value="@Model.Line.SupplierPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+               min="0.01"
+               step="0.01"
+               class="form-control @(Model.PriceError.Length > 0 ? "input-validation-error" : "")"
+               data-val="true" data-val-required="Enter the price." data-val-number="Enter a valid price."
+               data-val-range="Price must be greater than 0."
+               data-val-range-min="0.01"
+               data-val-range-max="99999999.99" />
+        <span class="@(Model.PriceError.Length > 0 ? "field-validation-error" : "field-validation-valid")"
+              data-valmsg-for="@(name).SupplierPrice"
+              data-valmsg-replace="true">@Model.PriceError</span>
+    </td>
+    <td class="text-center">
+        <input type="checkbox"
+               class="form-check-input"
+               name="@(name).IsPreferred"
+               value="true"
+               data-preferred
+               checked="@Model.Line.IsPreferred"
+               aria-label="Preferred supplier" />
+    </td>
+    <td class="text-end">
+        <button type="button"
+                class="btn btn-sm btn-outline-danger"
+                data-remove-line
+                aria-label="Remove supplier">&times;</button>
+    </td>
+</tr>

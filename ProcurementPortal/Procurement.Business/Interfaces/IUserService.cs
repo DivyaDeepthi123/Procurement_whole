@@ -30,7 +30,12 @@ public interface IUserService
     // ---- SystemAdmin
     // Generates the username and a random temporary password and returns them for the admin.
     Task<UserDto.Created> CreateUserAsync(int actorId, UserDto.Save dto);
-    Task<List<UserDto.Response>> GetAllUsersAsync(int actorId, string? search = null, int? roleId = null, bool? isActive = null);
+    Task<List<UserDto.Response>> GetAllUsersAsync(
+        int actorId,
+        string? search = null,
+        int? roleId = null,
+        bool? isActive = null
+    );
     Task<UserDto.Response> GetUserByIdAsync(int actorId, int targetId);
     Task<UserDto.Response> UpdateUserAsync(int actorId, int targetId, UserDto.Save dto);
 
@@ -38,4 +43,13 @@ public interface IUserService
     // Soft delete only: sets IsActive. Nobody can deactivate themselves or a SystemAdmin.
     Task DeactivateUserAsync(int actorId, int targetId);
     Task ReactivateUserAsync(int actorId, int targetId);
+
+    // One page of users (SystemAdmin), filtered and counted in the database.
+    Task<PagedResult<UserDto.Response>> GetUsersPageAsync(
+        int actorId,
+        PageQuery page,
+        string? search = null,
+        int? roleId = null,
+        bool? isActive = null
+    );
 }

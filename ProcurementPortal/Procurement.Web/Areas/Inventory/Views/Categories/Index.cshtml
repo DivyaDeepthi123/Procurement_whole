@@ -1,0 +1,102 @@
+@model CategoryListViewModel
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Categories</h1>
+        <p class="subtitle">Groups used to organise products</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">New category</a>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-6">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Category name" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" selected="@(Model.Status == "active")">Active</option>
+            <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrEmpty(Model.Status)) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Categories.TotalCount == 0)
+    {
+        <partial name="_EmptyState"
+                 model="@(!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrEmpty(Model.Status)
+            ? new EmptyStateModel("No categories match", "Try a different name or status.")
+            : new EmptyStateModel("No categories yet", "Create a category before adding products.", "Create a category", Url.Action("Create")))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th class="text-end">Products</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Categories.Items)
+                    {
+                        <tr class="@(c.IsActive ? "" : "text-muted")">
+                            <td class="fw-semibold">@c.CategoryName</td>
+                            <td><partial name="_StatusBadge" model="@(c.IsActive ? "Active" : "Inactive")" /></td>
+                            <td class="text-end">@c.ProductCount</td>
+                            <td class="table-actions">
+                                <a asp-action="Edit"
+                                   asp-route-id="@c.CategoryId"
+                                   class="btn btn-sm btn-outline-primary">Rename</a>
+                                @if (c.IsActive)
+                                {
+                                    <form asp-action="Deactivate"
+                                          asp-route-id="@c.CategoryId"
+                                          asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"
+                                          method="post"
+                                          data-confirm="Deactivate @c.CategoryName? Its @c.ProductCount product(s) keep it, but it can't be chosen for products any more."
+                                          data-confirm-title="Deactivate category"
+                                          data-confirm-button="Deactivate">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactivate"
+                                          asp-route-id="@c.CategoryId"
+                                          asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"
+                                          method="post"
+                                          data-confirm="Reactivate @c.CategoryName?"
+                                          data-confirm-title="Reactivate category"
+                                          data-confirm-button="Reactivate"
+                                          data-confirm-variant="success">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

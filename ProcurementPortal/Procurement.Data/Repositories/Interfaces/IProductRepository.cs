@@ -1,3 +1,4 @@
+using Procurement.Models.DTOs;
 using Procurement.Models.Entities;
 
 namespace Procurement.Data.Repositories.Interfaces;
@@ -6,6 +7,16 @@ public interface IProductRepository : IRepository<Product>
 {
     // With Category. Optional filters: name/SKU search text and category.
     Task<List<Product>> GetAllWithCategoryAsync(string? search = null, int? categoryId = null, bool activeOnly = false);
+
+    // One page, with Category, filtered and counted in the database. Active products first, then by name.
+    // lowStockOnly: only products whose total stock is below the product's reorder level.
+    Task<PagedResult<Product>> GetPagedAsync(
+        PageQuery page,
+        string? search = null,
+        int? categoryId = null,
+        bool? isActive = null,
+        bool lowStockOnly = false
+    );
 
     // With Category and the product's supplier offers (and each offer's Supplier).
     Task<Product?> GetWithDetailsAsync(int productId);

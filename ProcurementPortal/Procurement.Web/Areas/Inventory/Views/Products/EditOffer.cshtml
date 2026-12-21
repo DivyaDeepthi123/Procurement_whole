@@ -1,0 +1,58 @@
+@model EditOfferViewModel
+@{
+    ViewData["Title"] = "Edit supplier offer";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Products</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-action="Details" asp-route-id="@Model.ProductId">@Model.ProductName</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.SupplierName</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="page-header">
+            <div>
+                <h1>Edit price and reorder level</h1>
+                <p class="subtitle">@Model.ProductName from @Model.SupplierName @(Model.IsPreferred ? "(preferred)" : "")</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="EditOffer"
+                      asp-route-id="@Model.ProductId"
+                      asp-route-offerId="@Model.ProductSupplierId"
+                      method="post"
+                      novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="SupplierPrice" class="form-label"></label>
+                        <input asp-for="SupplierPrice" type="number" step="0.01" min="0.01" class="form-control" />
+                        <div class="form-text">Requests and orders already placed keep the price they were raised with.</div>
+                        <span asp-validation-for="SupplierPrice" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ReorderLevel" class="form-label"></label>
+                        <input asp-for="ReorderLevel" type="number" min="0" class="form-control" />
+                        <div class="form-text">This supplier's stock (now @Model.QuantityInStock) is low below this quantity, and the offer then shows in the reorder list.</div>
+                        <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <a asp-action="Details"
+                           asp-route-id="@Model.ProductId"
+                           class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

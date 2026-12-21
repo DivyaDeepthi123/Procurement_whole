@@ -1,0 +1,108 @@
+@model TransactionListViewModel
+@{
+    ViewData["Title"] = "Transaction history";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Transaction history</h1>
+        <p class="subtitle">Every stock movement, newest first</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Transactions" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Product, SKU or remarks" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="productId">Product</label>
+        <select id="productId" name="productId" class="form-select">
+            <option value="">All products</option>
+            @foreach (var p in Model.Products) { <option value="@p.Value" selected="@(Model.ProductId?.ToString() == p.Value)">@p.Text</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-1">
+        <label class="form-label small mb-1" for="type">Type</label>
+        <select id="type" name="type" class="form-select">
+            <option value="">All</option>
+            <option value="StockIn" selected="@(Model.Type == "StockIn")">Stock in</option>
+            <option value="StockOut" selected="@(Model.Type == "StockOut")">Stock out</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-1">
+        <label class="form-label small mb-1" for="from">From</label>
+        <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-6 col-md-1">
+        <label class="form-label small mb-1" for="to">To</label>
+        <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
+        <span asp-validation-for="To" class="field-validation-error"></span>
+    </div>
+    <div class="col-6 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Transactions" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Transactions.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No transactions match", "Try a different search, product, type or date range.")
+            : new EmptyStateModel("No stock movements yet", "Stock moves when a purchase order is marked Fulfilled (stock in) or a manager approves a request (stock out)."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th>Supplier</th>
+                        <th>Type</th>
+                        <th class="text-end">Quantity</th>
+                        <th class="text-end">Total before</th>
+                        <th class="text-end">Total after</th>
+                        <th>Reference</th>
+                        <th>Remarks</th>
+                        <th>By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Transactions.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@t.TransactionDate.ToString("d MMM yyyy HH:mm")</td>
+                            <td>
+                                <a asp-controller="Products"
+                                   asp-action="Details"
+                                   asp-route-id="@t.ProductId"
+                                   class="text-decoration-none">@t.ProductName</a>
+                            </td>
+                            <td>@(t.SupplierName ?? "–")</td>
+                            <td><partial name="_StatusBadge" model="t.TransactionType" /></td>
+                            <td class="text-end fw-semibold">@(t.TransactionType == "StockOut" ? "−" : "+")@t.Quantity</td>
+                            <td class="text-end">@t.PreviousQuantity</td>
+                            <td class="text-end">@t.NewQuantity</td>
+                            <td class="text-nowrap">
+                                @if (t.PurchaseOrderId is not null) { <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@t.PurchaseOrderId">Purchase order</a> }
+                                else if (t.PurchaseRequestId is not null) { <span>Approved request #@t.PurchaseRequestId</span> }
+                                else { <span>–</span> }
+                            </td>
+                            <td class="small">@(t.Remarks ?? "–")</td>
+                            <td>@t.PerformedByName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

@@ -1,0 +1,263 @@
+﻿@model ProductDetailsViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.ProductName;
+    var low = p.AvailableQuantity < p.ReorderLevel;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Products</a>
+        </li>
+        <li class="breadcrumb-item active">@p.ProductName</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@p.ProductName</h1>
+        <p class="subtitle">
+            <code>@p.SKU</code> · @p.CategoryName · <partial name="_StatusBadge" model="@(p.IsActive ? "Active" : "Inactive")" />
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@p.ProductId" class="btn btn-outline-primary">Edit</a>
+        @if (p.IsActive)
+        {
+            <form asp-action="Deactivate" asp-route-id="@p.ProductId" method="post"
+                  data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog."
+                  data-confirm-title="Deactivate product"
+                  data-confirm-button="Deactivate">
+                <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Reactivate" asp-route-id="@p.ProductId" method="post"
+                  data-confirm="Reactivate @p.ProductName?"
+                  data-confirm-title="Reactivate product"
+                  data-confirm-button="Reactivate"
+                  data-confirm-variant="success">
+                <button type="submit" class="btn btn-outline-success">Reactivate</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-value">@p.AvailableQuantity</div>
+                <div class="stat-label">Total in stock (all suppliers)@if (low) { <span class="text-danger"> – below reorder level</span> }</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-value">@p.ReorderLevel</div>
+                <div class="stat-label">Product reorder level</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-value">@p.Suppliers.Count(s => s.IsActive)</div>
+                <div class="stat-label">Active supplier offers</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Suppliers and prices</div>
+    @if (!p.Suppliers.Any())
+    {
+        <partial name="_EmptyState"
+                 model="@(new EmptyStateModel("No suppliers yet", "Add a supplier below so employees can order this product."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th class="text-end">Price per unit</th>
+                        <th class="text-end">In stock</th>
+                        <th class="text-end">Reorder level</th>
+                        <th>Offer</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in p.Suppliers.OrderByDescending(o => o.IsActive).ThenByDescending(o => o.IsPreferred).ThenBy(o => o.SupplierName))
+                    {
+                        <tr class="@(o.IsActive ? "" : "text-muted")">
+                            <td>
+                                <a asp-controller="Suppliers"
+                                   asp-action="Details"
+                                   asp-route-id="@o.SupplierId"
+                                   class="fw-semibold text-decoration-none">@o.SupplierName</a>
+                                @if (!o.SupplierIsActive) { <div class="small text-danger">Supplier inactive</div> }
+                            </td>
+                            <td class="text-end">@o.SupplierPrice.ToString("N2")</td>
+                            <td class="text-end">
+                                <span class="@(o.IsLow ? "text-danger fw-semibold" : "")">@o.QuantityInStock</span>
+                                @if (o.IsLow) { <div class="small text-danger">Low</div> }
+                            </td>
+                            <td class="text-end">@o.ReorderLevel</td>
+                            <td>
+                                <partial name="_StatusBadge" model="@(o.IsActive ? "Active" : "Inactive")" />
+                                @if (o.IsPreferred) { <span class="badge border border-primary text-primary">Preferred</span> }
+                            </td>
+                            <td class="table-actions">
+                                @if (o.IsActive)
+                                {
+                                    @if (!o.IsPreferred && o.SupplierIsActive)
+                                    {
+                                        <form asp-action="SetPreferred"
+                                              asp-route-id="@p.ProductId"
+                                              asp-route-offerId="@o.ProductSupplierId"
+                                              method="post"
+                                              data-confirm="Make @o.SupplierName the preferred supplier of @p.ProductName?"
+                                              data-confirm-title="Set preferred supplier"
+                                              data-confirm-button="Set preferred"
+                                              data-confirm-variant="primary">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">Set preferred</button>
+                                        </form>
+                                    }
+                                    <a asp-action="EditOffer"
+                                       asp-route-id="@p.ProductId"
+                                       asp-route-offerId="@o.ProductSupplierId"
+                                       class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form asp-action="DeactivateOffer"
+                                          asp-route-id="@p.ProductId"
+                                          asp-route-offerId="@o.ProductSupplierId"
+                                          method="post"
+                                          data-confirm="Stop buying @p.ProductName from @o.SupplierName? The offer will be removed from the catalog."
+                                          data-confirm-title="Deactivate supplier offer"
+                                          data-confirm-button="Deactivate">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small">Re-add the supplier below to reactivate</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Add or re-activate a supplier</div>
+            <div class="card-body">
+                @if (!Model.AvailableSuppliers.Any())
+                {
+                    <p class="text-muted mb-0">Every active supplier already offers this product. <a asp-controller="Suppliers" asp-action="Create">Create a supplier</a> to add another.</p>
+                }
+                else
+                {
+                    <form asp-action="AddSupplier" asp-route-id="@p.ProductId" method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                        @if (ViewData.ModelState.TryGetValue("AddOffer", out var addEntry) && addEntry.Errors.Count > 0)
+                        {
+                            <div class="alert alert-danger py-2">@addEntry.Errors[0].ErrorMessage</div>
+                        }
+                        <div class="mb-3">
+                            <label asp-for="AddOffer.SupplierId" class="form-label"></label>
+                            <select asp-for="AddOffer.SupplierId"
+                                    class="form-select"
+                                    asp-items="@(new SelectList(Model.AvailableSuppliers, "SupplierId", "SupplierName"))">
+                                <option value="">Choose a supplier…</option>
+                            </select>
+                            <span asp-validation-for="AddOffer.SupplierId" class="field-validation-error"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="AddOffer.SupplierPrice" class="form-label"></label>
+                            <input asp-for="AddOffer.SupplierPrice"
+                                   type="number"
+                                   step="0.01"
+                                   min="0.01"
+                                   class="form-control" />
+                            <span asp-validation-for="AddOffer.SupplierPrice" class="field-validation-error"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="AddOffer.ReorderLevel" class="form-label"></label>
+                            <input asp-for="AddOffer.ReorderLevel" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="AddOffer.ReorderLevel" class="field-validation-error"></span>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input asp-for="AddOffer.IsPreferred" class="form-check-input" />
+                            <label asp-for="AddOffer.IsPreferred" class="form-check-label"></label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add supplier</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Recent stock movements</span>
+                <a asp-controller="Stock"
+                   asp-action="Transactions"
+                   asp-route-productId="@p.ProductId"
+                   class="small">View all</a>
+            </div>
+            @if (!Model.RecentTransactions.Any())
+            {
+                <partial name="_EmptyState"
+                         model="@(new EmptyStateModel("No stock movements yet", "Stock goes up when a purchase order is marked Fulfilled, and down when a manager approves a purchase request."))" />
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Supplier</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Total before</th>
+                                <th class="text-end">Total after</th>
+                                <th>By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in Model.RecentTransactions)
+                            {
+                                <tr>
+                                    <td>@t.TransactionDate.ToString("d MMM yyyy HH:mm")</td>
+                                    <td>
+                                        <partial name="_StatusBadge"
+                                                 model="t.TransactionType" /></td>
+                                    <td>@(t.SupplierName ?? "—")</td>
+                                    <td class="text-end">@t.Quantity</td>
+                                    <td class="text-end">@t.PreviousQuantity</td>
+                                    <td class="text-end">@t.NewQuantity</td>
+                                    <td>@t.PerformedByName</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

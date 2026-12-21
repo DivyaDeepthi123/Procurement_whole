@@ -1,0 +1,41 @@
+@model IEnumerable<PurchaseOrderDto.ListItem>
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Order</th>
+                <th>Supplier</th>
+                <th>Created</th>
+                <th>Created by</th>
+                <th class="text-end">Total</th>
+                <th>Status</th>
+                <th>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var o in Model)
+            {
+                <tr>
+                    <td>
+                        <a asp-controller="PurchaseOrders"
+                           asp-action="Details"
+                           asp-route-id="@o.PurchaseOrderId"
+                           class="fw-semibold text-decoration-none">@o.OrderNumber</a>
+                    </td>
+                    <td>@o.SupplierName</td>
+                    <td>@o.CreatedAt.ToString("d MMM yyyy")</td>
+                    <td>@o.CreatedByName</td>
+                    <td class="text-end">@o.TotalAmount.ToString("N2")</td>
+                    <td><partial name="_StatusBadge" model="o.Status" /></td>
+                    <td class="text-end">
+                        <a asp-controller="PurchaseOrders"
+                           asp-action="Details"
+                           asp-route-id="@o.PurchaseOrderId"
+                           class="btn btn-sm btn-outline-primary">@(o.Status == "Ordered" ? "Receive / manage" : "View")</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

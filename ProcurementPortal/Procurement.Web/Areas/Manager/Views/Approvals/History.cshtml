@@ -1,0 +1,52 @@
+@model ApprovalListViewModel
+@{
+    ViewData["Title"] = "My decisions";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Approvals</h1>
+        <p class="subtitle">Requests you approved or rejected, newest first</p>
+    </div>
+</div>
+
+<partial name="_Tabs" />
+
+<form method="get" asp-action="History" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-6">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Request number or employee" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="status">Decision</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            <option value="Approved" selected="@(Model.Status == "Approved")">Approved</option>
+            <option value="Rejected" selected="@(Model.Status == "Rejected")">Rejected</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="History" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Requests.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No decisions match", "Try a different search or decision.")
+            : new EmptyStateModel("No decisions yet", "Requests you approve or reject will be listed here."))" />
+    }
+    else
+    {
+        <partial name="_RequestTable"
+                 model="@(new RequestTableModel(Model.Requests.Items, r => Url.Action("Details", new { id = r.RequestId }), ShowApprover: false))" />
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

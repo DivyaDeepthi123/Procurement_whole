@@ -1,0 +1,44 @@
+@model ApprovalListViewModel
+@{
+    ViewData["Title"] = "Approvals";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Approvals</h1>
+        <p class="subtitle">Purchase requests from your team, oldest first</p>
+    </div>
+</div>
+
+<partial name="_Tabs" />
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-9">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Request number or employee" />
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Requests.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No pending requests match", "Try a different search.")
+            : new EmptyStateModel("You're all caught up", "There are no purchase requests waiting for your approval."))" />
+    }
+    else
+    {
+        <partial name="_RequestTable"
+                 model="@(new RequestTableModel(Model.Requests.Items, r => Url.Action("Details", new { id = r.RequestId }), ShowApprover: false))" />
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

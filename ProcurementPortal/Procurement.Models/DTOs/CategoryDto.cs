@@ -19,5 +19,8 @@ public static class CategoryDto
 
         // How many products (active and inactive) use this category.
         public int ProductCount { get; set; }
+
+        // Inactive categories can't be given to products (existing products keep theirs).
+        public bool IsActive { get; set; }
     }
 }

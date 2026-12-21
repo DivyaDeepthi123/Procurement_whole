@@ -18,7 +18,10 @@ public class ProductsController : ApiControllerBase
 {
     private readonly IProductService _products;
 
-    public ProductsController(IProductService products) => _products = products;
+    public ProductsController(IProductService products)
+    {
+        _products = products;
+    }
 
     // ---------------------------------------------------------------- Any logged-in user
 
@@ -37,8 +40,10 @@ public class ProductsController : ApiControllerBase
     [HttpPost]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> Create(ProductDto.Create dto) =>
-        this.ToCreatedResult(await _products.CreateProductAsync(ActorId, dto));
+    public async Task<IActionResult> Create(ProductDto.Create dto)
+    {
+        return this.ToCreatedResult(await _products.CreateProductAsync(ActorId, dto));
+    }
 
     /// <summary>InventoryAdmin: lists products. Optional filters: search (name or SKU), isActive.</summary>
     [HttpGet]
@@ -54,29 +59,37 @@ public class ProductsController : ApiControllerBase
     [HttpGet("{id:int}")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetById(int id) =>
-        this.Success("Product details.", await _products.GetProductByIdAsync(ActorId, id));
+    public async Task<IActionResult> GetById(int id)
+    {
+        return this.Success("Product details.", await _products.GetProductByIdAsync(ActorId, id));
+    }
 
     /// <summary>InventoryAdmin: updates a product's name, SKU and category.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Update(int id, ProductDto.Update dto) =>
-        this.ToActionResult(await _products.UpdateProductAsync(ActorId, id, dto));
+    public async Task<IActionResult> Update(int id, ProductDto.Update dto)
+    {
+        return this.ToActionResult(await _products.UpdateProductAsync(ActorId, id, dto));
+    }
 
     /// <summary>InventoryAdmin: deactivates a product.</summary>
     [HttpPost("{id:int}/deactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Deactivate(int id) =>
-        this.ToActionResult(await _products.DeactivateProductAsync(ActorId, id));
+    public async Task<IActionResult> Deactivate(int id)
+    {
+        return this.ToActionResult(await _products.DeactivateProductAsync(ActorId, id));
+    }
 
     /// <summary>InventoryAdmin: reactivates a product.</summary>
     [HttpPost("{id:int}/reactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Reactivate(int id) =>
-        this.ToActionResult(await _products.ReactivateProductAsync(ActorId, id));
+    public async Task<IActionResult> Reactivate(int id)
+    {
+        return this.ToActionResult(await _products.ReactivateProductAsync(ActorId, id));
+    }
 
     // ---------------------------------------------------------------- InventoryAdmin: supplier offers
 
@@ -84,20 +97,33 @@ public class ProductsController : ApiControllerBase
     [HttpPost("{id:int}/suppliers")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> AddSupplier(int id, ProductDto.SupplierOffer dto) =>
-        this.ToCreatedResult(await _products.AddSupplierToProductAsync(ActorId, id, dto));
+    public async Task<IActionResult> AddSupplier(int id, ProductDto.SupplierOffer dto)
+    {
+        return this.ToCreatedResult(await _products.AddSupplierToProductAsync(ActorId, id, dto));
+    }
 
     /// <summary>InventoryAdmin: sets an offer's price and its product's reorder level.</summary>
     [HttpPut("offers/{productSupplierId:int}")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdatePriceAndReorderLevel(int productSupplierId, ProductDto.PriceAndReorder dto) =>
-        this.ToActionResult(await _products.UpdatePriceAndReorderLevelAsync(ActorId, productSupplierId, dto));
+    public async Task<IActionResult> UpdatePriceAndReorderLevel(int productSupplierId, ProductDto.PriceAndReorder dto)
+    {
+        return this.ToActionResult(await _products.UpdatePriceAndReorderLevelAsync(ActorId, productSupplierId, dto));
+    }
 
     /// <summary>InventoryAdmin: deactivates a supplier offer.</summary>
+    [HttpPost("offers/{productSupplierId:int}/set-preferred")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetPreferred(int productSupplierId)
+    {
+        return this.ToActionResult(await _products.SetPreferredSupplierAsync(ActorId, productSupplierId));
+    }
+
     [HttpPost("offers/{productSupplierId:int}/deactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeactivateOffer(int productSupplierId) =>
-        this.ToActionResult(await _products.DeactivateProductSupplierAsync(ActorId, productSupplierId));
+    public async Task<IActionResult> DeactivateOffer(int productSupplierId)
+    {
+        return this.ToActionResult(await _products.DeactivateProductSupplierAsync(ActorId, productSupplierId));
+    }
 }

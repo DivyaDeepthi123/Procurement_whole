@@ -1,0 +1,98 @@
+@model PurchaseRequestDto.Details
+@* Request summary and its lines; shared by the employee's and the manager's request pages. *@
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Summary</div>
+            <div class="card-body">
+                <dl class="row details mb-0">
+                    <dt class="col-5">Status</dt>
+                    <dd class="col-7">
+                        <partial name="_StatusBadge" model="Model.Status" />
+                    </dd>
+                    <dt class="col-5">Employee</dt><dd class="col-7">@Model.EmployeeName</dd>
+                    <dt class="col-5">Submitted</dt>
+                    <dd class="col-7">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
+                    <dt class="col-5">Required by</dt><dd class="col-7">@Model.RequiredDate.ToString("d MMM yyyy")</dd>
+                    <dt class="col-5">Estimated total</dt>
+                    <dd class="col-7 fw-semibold">@Model.EstimatedTotal.ToString("N2")</dd>
+                    @if (Model.UpdatedAt is not null)
+                    {
+                        <dt class="col-5">Last change</dt>
+                        <dd class="col-7">@Model.UpdatedAt.Value.ToString("d MMM yyyy, HH:mm")</dd>
+                    }
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <hr />
+                    <div class="small text-muted mb-1">Description</div>
+                    <p class="mb-0" style="white-space:pre-line">@Model.Description</p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Manager's decision</div>
+            <div class="card-body">
+                @if (Model.Status == "Pending")
+                {
+                    <p class="text-muted mb-0">Waiting for the manager's decision.</p>
+                }
+                else if (Model.Status == "Cancelled")
+                {
+                    <p class="text-muted mb-0">The request was cancelled by the employee before a decision was made.</p>
+                }
+                else
+                {
+                    var approved = Model.Status is "Approved" or "Delivered";
+                    <div class="alert @(approved ? "alert-success" : "alert-danger") mb-3">
+                        <strong>@(approved ? "Approved" : "Rejected")</strong>@(Model.ApproverName is null ? "" : $" by {Model.ApproverName}")
+                        @if (approved) { <span> · items issued from stock</span> }
+                    </div>
+                    <div class="small text-muted mb-1">Comments</div>
+                    <p class="mb-0"
+                       style="white-space:pre-line">@(string.IsNullOrWhiteSpace(Model.ApprovalComments) ? "No comments." : Model.ApprovalComments)</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Items</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Supplier</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Unit price</th>
+                    <th class="text-end">Line total</th>
+                    @if (Model.Status == "Delivered" || Model.Items.Any(i => i.QuantityIssued > 0)) { <th class="text-end">Issued</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@i.ProductName</td>
+                        <td>@i.SupplierName</td>
+                        <td class="text-end">@i.Quantity</td>
+                        <td class="text-end">@i.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">@i.TotalPrice.ToString("N2")</td>
+                        @if (Model.Status == "Delivered" || Model.Items.Any(x => x.QuantityIssued > 0)) { <td class="text-end">@i.QuantityIssued</td> }
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4" class="text-end">Estimated total</th>
+                    <th class="text-end">@Model.EstimatedTotal.ToString("N2")</th>
+                    @if (Model.Status == "Delivered" || Model.Items.Any(i => i.QuantityIssued > 0)) { <th></th> }
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

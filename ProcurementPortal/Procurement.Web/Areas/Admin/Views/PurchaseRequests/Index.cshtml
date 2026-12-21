@@ -1,0 +1,65 @@
+@model AllRequestsViewModel
+@{
+    ViewData["Title"] = "Purchase requests";
+    var statuses = new[] { "Pending", "Approved", "Rejected", "Cancelled" };
+}
+
+<div class="page-header">
+    <div>
+        <h1>Purchase requests</h1>
+        <p class="subtitle">Every request in the company (read only)</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Request number or employee" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in statuses) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="employeeId">Employee</label>
+        <select id="employeeId" name="employeeId" class="form-select">
+            <option value="">All employees</option>
+            @foreach (var e in Model.Employees) { <option value="@e.Value" selected="@(Model.EmployeeId?.ToString() == e.Value)">@e.Text</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-1">
+        <label class="form-label small mb-1" for="from">From</label>
+        <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-6 col-md-1">
+        <label class="form-label small mb-1" for="to">To</label>
+        <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
+        <span asp-validation-for="To" class="field-validation-error"></span>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Requests.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No requests match your filters", "Try a different status, employee or date range.")
+            : new EmptyStateModel("No purchase requests yet", "Requests appear here as soon as employees submit them."))" />
+    }
+    else
+    {
+        <partial name="_RequestTable" model="@(new RequestTableModel(Model.Requests.Items))" />
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

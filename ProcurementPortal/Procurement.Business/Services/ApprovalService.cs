@@ -34,8 +34,9 @@ public class ApprovalService : IApprovalService
     {
         await RequireActorAsync(_uow, actorId, "Manager");
 
-        var request = await GetTeamRequestAsync(actorId, requestId)
-                      ?? throw new KeyNotFoundException($"Request {requestId} was not found.");
+        var request =
+            await GetTeamRequestAsync(actorId, requestId)
+            ?? throw new KeyNotFoundException($"Request {requestId} was not found.");
         return PurchaseRequestMapper.ToDetails(request);
     }
 
@@ -47,6 +48,25 @@ public class ApprovalService : IApprovalService
         return requests.Select(PurchaseRequestMapper.ToListItem).ToList();
     }
 
+    public async Task<PagedResult<PurchaseRequestDto.ListItem>> GetTeamRequestsAsync(
+        int actorId,
+        PageQuery page,
+        string? status = null,
+        string? search = null
+    )
+    {
+        await RequireActorAsync(_uow, actorId, "Manager");
+
+        // Every request of everyone who reports to the actor now, in any status (cancelled ones included).
+        var requests = await _uow.PurchaseRequests.GetPagedAsync(
+            page,
+            managerId: actorId,
+            status: CleanOptional(status),
+            search: CleanOptional(search)
+        );
+        return requests.Map(PurchaseRequestMapper.ToListItem);
+    }
+
     // ================================================================ Decisions
 
     public Task<ServiceResult> ApproveAsync(int actorId, int requestId, ApprovalDto.Decision dto) =>
@@ -56,7 +76,13 @@ public class ApprovalService : IApprovalService
         DecideAsync(actorId, requestId, "Rejected", dto.Comments, commentsRequired: true);
 
     // newStatus is only ever "Approved" or "Rejected" (set by the two methods above).
-    private async Task<ServiceResult> DecideAsync(int actorId, int requestId, string newStatus, string? rawComments, bool commentsRequired)
+    private async Task<ServiceResult> DecideAsync(
+        int actorId,
+        int requestId,
+        string newStatus,
+        string? rawComments,
+        bool commentsRequired
+    )
     {
         var manager = await RequireActorAsync(_uow, actorId, "Manager");
 
@@ -73,26 +99,99 @@ public class ApprovalService : IApprovalService
             return ServiceResult.NotFound($"Request {requestId} was not found.");
 
         if (request.Status != "Pending")
-            return ServiceResult.Conflict($"Request {request.RequestNumber} is already {request.Status} and can't be {newStatus.ToLowerInvariant()}.");
+            return ServiceResult.Conflict(
+                $"Request {request.RequestNumber} is already {request.Status} and can't be {newStatus.ToLowerInvariant()}."
+            );
 
-        // Checked again in the database: the update only happens if the request is STILL Pending,
-        // so a double click or a second manager can't decide it twice.
-        bool decided;
+        var now = DateTime.Now;
         try
         {
-            decided = await _uow.PurchaseRequests.TryDecideAsync(requestId, newStatus, manager.UserId, comments, DateTime.Now);
+            // Everything below commits together or not at all: leaving this block without CommitAsync
+            // (a failed check or an error) rolls every change back.
+            await using var transaction = await _uow.BeginTransactionAsync();
+
+            // 1. The decision, checked again in the database: it only happens if the request is STILL Pending,
+            //    so a double click or a second manager can't decide it twice. It also locks the request row.
+            if (!await _uow.PurchaseRequests.TryDecideAsync(requestId, newStatus, manager.UserId, comments, now))
+                return ServiceResult.Conflict(
+                    $"Request {request.RequestNumber} was already decided a moment ago. Please refresh the page."
+                );
+
+            // 2. Approval issues the goods: every line is taken out of the stock of the supplier it was
+            //    requested from (and out of the product total), with a StockOut transaction per line.
+            if (newStatus == "Approved")
+            {
+                var stockError = await IssueStockAsync(request, manager.UserId, now);
+                if (stockError is not null)
+                    return ServiceResult.Conflict(stockError);
+            }
+
+            await transaction.CommitAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Saving the decision on purchase request {RequestId} failed.", requestId);
-            return ServiceResult.Conflict("The decision could not be saved because of a database error. Please try again.");
+            return ServiceResult.Conflict(
+                "The decision could not be saved because of a database error. Nothing was changed. Please try again."
+            );
         }
 
-        if (!decided)
-            return ServiceResult.Conflict($"Request {request.RequestNumber} was already decided a moment ago. Please refresh the page.");
+        _logger.LogInformation(
+            "Manager {ActorId} {Decision} purchase request {RequestId}.",
+            actorId,
+            newStatus.ToLowerInvariant(),
+            requestId
+        );
+        return ServiceResult.Ok(
+            newStatus == "Approved"
+                ? $"Request {request.RequestNumber} from {request.Employee.FullName} was approved and its items were taken out of stock."
+                : $"Request {request.RequestNumber} from {request.Employee.FullName} was rejected."
+        );
+    }
 
-        _logger.LogInformation("Manager {ActorId} {Decision} purchase request {RequestId}.", actorId, newStatus.ToLowerInvariant(), requestId);
-        return ServiceResult.Ok($"Request {request.RequestNumber} from {request.Employee.FullName} was {newStatus.ToLowerInvariant()}.");
+    // Takes each line's quantity out of its supplier offer's stock and the product total (each a single SQL
+    // statement that only succeeds if enough is in stock right now), records a StockOut transaction per line
+    // and marks the lines issued. Returns an error message when a line is short; the caller then rolls back.
+    private async Task<string?> IssueStockAsync(PurchaseRequest request, int managerId, DateTime now)
+    {
+        var stockOuts = new List<InventoryTransaction>();
+        foreach (var item in request.Items)
+        {
+            var quantity = item.Quantity - item.QuantityIssued;
+            if (quantity <= 0)
+                continue;
+
+            var offerId = item.ProductSupplier.ProductSupplierId;
+            var shortMessage =
+                $"There isn't enough stock of '{item.Product.ProductName}' from {item.Supplier.SupplierName} "
+                + $"to approve {quantity} unit(s). The request was not approved; it stays Pending.";
+
+            if (await _uow.ProductSuppliers.TryReduceOfferStockAsync(offerId, quantity) is null)
+                return shortMessage;
+            var left = await _uow.Products.TryReduceStockAsync(item.ProductId, quantity, now);
+            if (left is null)
+                return shortMessage;
+
+            stockOuts.Add(
+                new InventoryTransaction
+                {
+                    ProductId = item.ProductId,
+                    ProductSupplierId = offerId,
+                    TransactionType = "StockOut",
+                    Quantity = quantity,
+                    PreviousQuantity = left.Value + quantity,
+                    PurchaseOrderId = null,
+                    PurchaseRequestId = request.RequestId,
+                    Remarks = $"Issued to {request.Employee.FullName} on approval of {request.RequestNumber}",
+                    PerformedBy = managerId,
+                    TransactionDate = now,
+                }
+            );
+            item.QuantityIssued += quantity;
+        }
+
+        await _uow.InventoryTransactions.AddRangeAsync(stockOuts);
+        return await TrySaveAsync(_uow, _logger);
     }
 
     // ================================================================ Helpers

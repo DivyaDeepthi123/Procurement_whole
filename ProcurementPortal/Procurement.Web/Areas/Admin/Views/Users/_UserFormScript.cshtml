@@ -1,0 +1,16 @@
+<script>
+    // The manager field only applies to employees.
+    (function () {
+        var role = document.getElementById('roleSelect');
+        if (!role) return;
+        var field = document.getElementById('managerField');
+        var note = document.getElementById('managerNote');
+        function sync() {
+            var isEmployee = role.value === '@AppRoles.EmployeeId';
+            field.classList.toggle('d-none', !isEmployee);
+            note.classList.toggle('d-none', isEmployee || role.value === '');
+        }
+        role.addEventListener('change', sync);
+        sync();
+    })();
+</script>

@@ -84,6 +84,8 @@ public class AppDbContext : DbContext
             entity.ToTable("Categories");
 
             entity.HasIndex(c => c.CategoryName).IsUnique();
+
+            entity.Property(c => c.IsActive).HasDefaultValue(true).HasSentinel(true);
         });
 
         // 4. Suppliers
@@ -173,8 +175,9 @@ public class AppDbContext : DbContext
         // 8. InventoryTransactions
         modelBuilder.Entity<InventoryTransaction>(entity =>
         {
-            // StockIn  -> PurchaseOrderId required,   PurchaseRequestId null
-            // StockOut -> PurchaseRequestId required, PurchaseOrderId null
+            // Every movement points at the document that caused it:
+            // StockIn  -> the purchase order that was received (Fulfilled); PurchaseRequestId null
+            // StockOut -> the purchase request that was approved;          PurchaseOrderId null
             var stockIn = "StockIn";
             var stockOut = "StockOut";
             entity.ToTable("InventoryTransactions", t => t.HasCheckConstraint(
@@ -205,6 +208,11 @@ public class AppDbContext : DbContext
                 .WithMany(pr => pr.InventoryTransactions)
                 .HasForeignKey(t => t.PurchaseRequestId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(t => t.ProductSupplier)
+                .WithMany(ps => ps.InventoryTransactions)
+                .HasForeignKey(t => t.ProductSupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // 9. ProductSuppliers
@@ -227,6 +235,14 @@ public class AppDbContext : DbContext
             entity.Property(ps => ps.IsPreferred).HasDefaultValue(false);
             entity.Property(ps => ps.IsActive).HasDefaultValue(true).HasSentinel(true);
             entity.Property(ps => ps.CreatedAt).HasDefaultValueSql("GETDATE()");
+            entity.Property(ps => ps.QuantityInStock).HasDefaultValue(0);
+            entity.Property(ps => ps.ReorderLevel).HasDefaultValue(10).HasSentinel(10);
+
+            entity.ToTable("ProductSuppliers", t =>
+            {
+                t.HasCheckConstraint("CK_ProductSuppliers_QuantityInStock", "[QuantityInStock] >= 0");
+                t.HasCheckConstraint("CK_ProductSuppliers_ReorderLevel", "[ReorderLevel] >= 0");
+            });
 
             entity.HasOne(ps => ps.Product)
                 .WithMany(p => p.ProductSuppliers)

@@ -1,0 +1,70 @@
+@model ApprovalDetailsViewModel
+@{
+    ViewData["Title"] = Model.Request.RequestNumber;
+    var r = Model.Request;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Approvals</a>
+        </li>
+        <li class="breadcrumb-item active">@r.RequestNumber</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@r.RequestNumber</h1>
+        <p class="subtitle">Requested by @r.EmployeeName</p>
+    </div>
+</div>
+
+<partial name="_RequestDetails" model="r" />
+
+@if (r.Status == "Pending")
+{
+    <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+            <div class="card h-100 border-success">
+                <div class="card-header text-success">Approve</div>
+                <div class="card-body">
+                    <form asp-action="Approve" asp-route-id="@r.RequestId" method="post" novalidate
+                          data-confirm="Approve @r.RequestNumber for @r.EstimatedTotal.ToString("N2")? Its items are taken out of stock now."
+                          data-confirm-title="Approve request"
+                          data-confirm-button="Approve" data-confirm-variant="success">
+                        <label asp-for="ApproveComments" class="form-label"></label>
+                        <textarea asp-for="ApproveComments" class="form-control" rows="3" maxlength="500"></textarea>
+                        <span asp-validation-for="ApproveComments" class="field-validation-error"></span>
+                        <button type="submit" class="btn btn-success mt-3">Approve request</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100 border-danger">
+                <div class="card-header text-danger">Reject</div>
+                <div class="card-body">
+                    <form asp-action="Reject" asp-route-id="@r.RequestId" method="post" novalidate
+                          data-confirm="Reject @r.RequestNumber? @r.EmployeeName will see your reason."
+                          data-confirm-title="Reject request"
+                          data-confirm-button="Reject">
+                        <label asp-for="RejectComments" class="form-label"></label>
+                        <textarea asp-for="RejectComments"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="The employee will see this reason">
+                        </textarea>
+                        <span asp-validation-for="RejectComments" class="field-validation-error"></span>
+                        <button type="submit" class="btn btn-outline-danger mt-3">Reject request</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

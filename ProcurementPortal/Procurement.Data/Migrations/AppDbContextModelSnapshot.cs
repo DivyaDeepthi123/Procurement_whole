@@ -35,6 +35,11 @@ namespace Procurement.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.HasKey("CategoryId");
 
                     b.HasIndex("CategoryName")
@@ -58,6 +63,9 @@ namespace Procurement.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductSupplierId")
                         .HasColumnType("int");
 
                     b.Property<int?>("PurchaseOrderId")
@@ -86,6 +94,8 @@ namespace Procurement.Data.Migrations
                     b.HasIndex("PerformedBy");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductSupplierId");
 
                     b.HasIndex("PurchaseOrderId");
 
@@ -175,6 +185,16 @@ namespace Procurement.Data.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
+                    b.Property<int>("QuantityInStock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("ReorderLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
+
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
 
@@ -190,7 +210,12 @@ namespace Procurement.Data.Migrations
 
                     b.HasIndex("SupplierId");
 
-                    b.ToTable("ProductSuppliers", (string)null);
+                    b.ToTable("ProductSuppliers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductSuppliers_QuantityInStock", "[QuantityInStock] >= 0");
+
+                            t.HasCheckConstraint("CK_ProductSuppliers_ReorderLevel", "[ReorderLevel] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Procurement.Models.Entities.PurchaseOrder", b =>
@@ -539,6 +564,11 @@ namespace Procurement.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Procurement.Models.Entities.ProductSupplier", "ProductSupplier")
+                        .WithMany("InventoryTransactions")
+                        .HasForeignKey("ProductSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Procurement.Models.Entities.PurchaseOrder", "PurchaseOrder")
                         .WithMany("InventoryTransactions")
                         .HasForeignKey("PurchaseOrderId")
@@ -552,6 +582,8 @@ namespace Procurement.Data.Migrations
                     b.Navigation("PerformedByUser");
 
                     b.Navigation("Product");
+
+                    b.Navigation("ProductSupplier");
 
                     b.Navigation("PurchaseOrder");
 
@@ -716,6 +748,8 @@ namespace Procurement.Data.Migrations
 
             modelBuilder.Entity("Procurement.Models.Entities.ProductSupplier", b =>
                 {
+                    b.Navigation("InventoryTransactions");
+
                     b.Navigation("PurchaseRequestItems");
                 });
 

@@ -1,0 +1,52 @@
+@model ApprovalListViewModel
+@{
+    ViewData["Title"] = "All team requests";
+    var statuses = new[] { "Pending", "Approved", "Rejected", "Cancelled" };
+}
+
+<div class="page-header">
+    <div>
+        <h1>Approvals</h1>
+        <p class="subtitle">Every request from the employees who report to you, in any status, newest first</p>
+    </div>
+</div>
+
+<partial name="_Tabs" />
+
+<form method="get" asp-action="Team" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-6">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Request number or employee" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            @foreach (var s in statuses) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Team" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Requests.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No requests match", "Try a different search or status.")
+            : new EmptyStateModel("No requests yet", "Requests from your team will be listed here."))" />
+    }
+    else
+    {
+        <partial name="_RequestTable"
+                 model="@(new RequestTableModel(Model.Requests.Items, r => Url.Action("Details", new { id = r.RequestId })))" />
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

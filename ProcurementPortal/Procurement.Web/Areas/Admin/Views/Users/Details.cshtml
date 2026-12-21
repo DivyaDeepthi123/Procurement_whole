@@ -1,0 +1,64 @@
+@model UserDto.Response
+@{
+    ViewData["Title"] = Model.FullName;
+    var isSelf = Model.UserId == User.GetUserId();
+    var isAdmin = Model.RoleName == AppRoles.SystemAdmin;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Users</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.FullName</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@Model.FullName</h1>
+        <p class="subtitle">@AppRoles.Label(Model.RoleName) · <partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" />
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-outline-primary">Edit</a>
+        @if (!isSelf && !isAdmin)
+        {
+            if (Model.IsActive)
+            {
+                <form asp-action="Deactivate" asp-route-id="@Model.UserId" method="post"
+                      data-confirm="Deactivate @Model.FullName? They will no longer be able to sign in."
+                      data-confirm-title="Deactivate user"
+                      data-confirm-button="Deactivate">
+                    <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Reactivate" asp-route-id="@Model.UserId" method="post"
+                      data-confirm="Reactivate @Model.FullName?"
+                      data-confirm-title="Reactivate user"
+                      data-confirm-button="Reactivate"
+                      data-confirm-variant="success">
+                    <button type="submit" class="btn btn-outline-success">Reactivate</button>
+                </form>
+            }
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row details mb-0">
+            <dt class="col-sm-3">Username</dt><dd class="col-sm-9"><code>@Model.Username</code></dd>
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
+            <dt class="col-sm-3">Role</dt><dd class="col-sm-9">@AppRoles.Label(Model.RoleName)</dd>
+            <dt class="col-sm-3">Reports to</dt><dd class="col-sm-9">@(Model.ManagerName ?? "–")</dd>
+            <dt class="col-sm-3">Password</dt>
+            <dd class="col-sm-9">@(Model.MustChangePassword ? "Temporary password, not changed yet" : "Set by the user")</dd>
+            <dt class="col-sm-3">Created</dt><dd class="col-sm-9">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
+            <dt class="col-sm-3">Last updated</dt>
+            <dd class="col-sm-9">@(Model.UpdatedAt?.ToString("d MMM yyyy, HH:mm") ?? "–")</dd>
+        </dl>
+    </div>
+</div>

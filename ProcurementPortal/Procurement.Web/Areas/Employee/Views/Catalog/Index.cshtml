@@ -1,0 +1,100 @@
+﻿@model CatalogViewModel
+@{
+    ViewData["Title"] = "Product catalog";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Product catalog</h1>
+        <p class="subtitle">Each row is one supplier's offer for a product, with its price</p>
+    </div>
+    <a asp-controller="Requests" asp-action="Create" class="btn btn-primary">New purchase request</a>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
+    <div class="col-md-5">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Product, code or supplier" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+            <option value="">All</option>
+            @foreach (var c in Model.Categories) { <option value="@c" selected="@(Model.Category == c)">@c</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" for="supplier">Supplier</label>
+        <select id="supplier" name="supplier" class="form-select">
+            <option value="">All</option>
+            @foreach (var s in Model.Suppliers) { <option value="@s" selected="@(Model.Supplier == s)">@s</option> }
+        </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+        @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Items.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.HasFilters
+            ? new EmptyStateModel("No products match your search", "Try another product name, code, category or supplier.")
+            : new EmptyStateModel("The catalog is empty", "Products appear here once the inventory team adds them with their suppliers."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Supplier</th>
+                        <th class="text-end">Unit price</th>
+                        <th>Availability</th>
+                        <th>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Items.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@i.ProductName</div>
+                                <div class="small text-muted">@i.SKU</div>
+                            </td>
+                            <td>@i.CategoryName</td>
+                            <td>
+                                @i.SupplierName
+                                @if (i.IsPreferred) { <span class="badge border border-primary text-primary ms-1">Preferred</span> }
+                            </td>
+                            <td class="text-end fw-semibold">@i.SupplierPrice.ToString("N2")</td>
+                            <td>
+                                @if (i.InStock) { <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">In stock</span> }
+                                else { <span class="badge bg-light text-secondary border">Out of stock</span> }
+                            </td>
+                            <td class="text-end">
+                                @if (i.InStock)
+                                {
+                                    <a asp-controller="Requests"
+                                       asp-action="Create"
+                                       asp-route-offer="@i.ProductSupplierId"
+                                       class="btn btn-sm btn-outline-primary">Request</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="Model.Pager" />

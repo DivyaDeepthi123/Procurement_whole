@@ -1,0 +1,114 @@
+﻿@model SupplierDto.Details
+@{
+    ViewData["Title"] = Model.SupplierName;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Suppliers</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.SupplierName</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@Model.SupplierName</h1>
+        <p class="subtitle">
+            <partial name="_StatusBadge"
+                     model="@(Model.IsActive ? "Active" : "Inactive")" /> · since @Model.CreatedAt.ToString("d MMM yyyy")</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.IsActive)
+        {
+            <a asp-controller="PurchaseOrders"
+               asp-action="Create"
+               asp-route-supplierId="@Model.SupplierId"
+               class="btn btn-primary">New purchase order</a>
+        }
+        <a asp-action="Edit" asp-route-id="@Model.SupplierId" class="btn btn-outline-primary">Edit</a>
+        @if (Model.IsActive)
+        {
+            <form asp-action="Deactivate" asp-route-id="@Model.SupplierId" method="post"
+                  data-confirm="Deactivate @Model.SupplierName? Its offers will no longer appear in the employee catalog."
+                  data-confirm-title="Deactivate supplier"
+                  data-confirm-button="Deactivate">
+                <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Reactivate" asp-route-id="@Model.SupplierId" method="post"
+                  data-confirm="Reactivate @Model.SupplierName?"
+                  data-confirm-title="Reactivate supplier"
+                  data-confirm-button="Reactivate"
+                  data-confirm-variant="success">
+                <button type="submit" class="btn btn-outline-success">Reactivate</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Contact</div>
+            <div class="card-body">
+                <dl class="details mb-0">
+                    <dt>Contact person</dt><dd>@(Model.ContactPerson ?? "–")</dd>
+                    <dt>Email</dt><dd>@(Model.Email ?? "–")</dd>
+                    <dt>Phone</dt><dd>@(Model.Phone ?? "–")</dd>
+                    <dt>Address</dt><dd style="white-space:pre-line">@(Model.Address ?? "–")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Products offered</div>
+            @if (!Model.Products.Any())
+            {
+                <partial name="_EmptyState"
+                         model="@(new EmptyStateModel("No products yet", "Link this supplier to a product from the product's page, or when creating a product.", "Go to products", Url.Action("Index", "Products")))" />
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-end">Price</th>
+                                <th class="text-end">In stock</th>
+                                <th class="text-end">Reorder level</th>
+                                <th>Offer</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Products.OrderBy(p => p.ProductName))
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Products"
+                                           asp-action="Details"
+                                           asp-route-id="@p.ProductId"
+                                           class="fw-semibold text-decoration-none">@p.ProductName</a>
+                                        <div class="small text-muted">@p.SKU @(p.ProductIsActive ? "" : "· product inactive")</div>
+                                    </td>
+                                    <td class="text-end">@p.SupplierPrice.ToString("N2")</td>
+                                    <td class="text-end @(p.IsActive && p.QuantityInStock < p.ReorderLevel ? "text-danger fw-semibold" : "")">@p.QuantityInStock</td>
+                                    <td class="text-end">@p.ReorderLevel</td>
+                                    <td>
+                                        <partial name="_StatusBadge" model="@(p.IsActive ? "Active" : "Inactive")" />
+                                        @if (p.IsPreferred) { <span class="badge border border-primary text-primary">Preferred</span> }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

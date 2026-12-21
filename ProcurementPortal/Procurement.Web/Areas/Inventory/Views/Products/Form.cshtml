@@ -1,0 +1,123 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? $"Edit {Model.ProductName}" : "New product";
+    string LineError(int i, string field) =>
+        ViewData.ModelState.TryGetValue($"Suppliers[{i}].{field}", out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : "";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <div class="page-header">
+            <div>
+                <h1>@(Model.IsEdit ? "Edit product" : "New product")</h1>
+                <p class="subtitle">@(Model.IsEdit ? "Name, code, category and the product-wide reorder level. Prices and per-supplier reorder levels are changed on a supplier offer." : "Stock starts at 0 and goes up when goods are received against a purchase order.")</p>
+            </div>
+        </div>
+
+        @if (!Model.Categories.Any())
+        {
+            <div class="alert alert-warning">There are no categories yet. <a asp-controller="Categories" asp-action="Create" class="alert-link">Create a category</a> first.</div>
+        }
+
+        <form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.ProductId" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+            @if (ViewData.ModelState.TryGetValue("Suppliers", out var sEntry) && sEntry.Errors.Count > 0)
+            {
+                <div class="alert alert-danger py-2">@sEntry.Errors[0].ErrorMessage</div>
+            }
+
+            <div class="card mb-4">
+                <div class="card-header">Product</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="ProductName" class="form-label"></label>
+                        <input asp-for="ProductName" class="form-control" />
+                        <span asp-validation-for="ProductName" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SKU" class="form-label"></label>
+                        <input asp-for="SKU" class="form-control" />
+                        <span asp-validation-for="SKU" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">Choose a category…</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ReorderLevel" class="form-label"></label>
+                        <input asp-for="ReorderLevel" type="number" min="0" class="form-control" />
+                        <div class="form-text">@(Model.IsEdit
+                            ? "The product shows as low stock when its total stock is below this quantity."
+                            : "The product shows as low stock below this quantity. Each supplier below starts with it as its own reorder level.")</div>
+                        <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            @if (!Model.IsEdit)
+            {
+                <div class="card" data-lines data-prefix="Suppliers" data-min="0">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Suppliers and prices</span>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                data-add-line
+                                @(Model.SupplierOptions.Any() ? "" : "disabled")>+ Add supplier</button>
+                    </div>
+                    @if (!Model.SupplierOptions.Any())
+                    {
+                        <div class="card-body text-muted">There are no active suppliers yet. You can <a asp-controller="Suppliers" asp-action="Create">create one</a> and add it to this product later.</div>
+                    }
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width:3rem">#</th>
+                                    <th>Supplier</th>
+                                    <th style="width:12rem">Price per unit</th>
+                                    <th style="width:8rem" class="text-center">Preferred</th>
+                                    <th style="width:3rem">
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody data-line-list>
+                                @if (Model.SupplierOptions.Any())
+                                {
+                                    for (var i = 0; i < Model.Suppliers.Count; i++)
+                                    {
+                                        @await Html.PartialAsync("_OfferLine", new OfferLineRow(i.ToString(), Model.Suppliers[i], Model.SupplierOptions, LineError(i, "SupplierId"), LineError(i, "SupplierPrice")))
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-body small text-muted pt-2"
+                         data-lines-empty>No suppliers added. Employees can only order the product once it has at least one supplier.</div>
+                    <template data-line-template>
+                        @await Html.PartialAsync("_OfferLine", new OfferLineRow("__i__", new SupplierOfferInput(), Model.SupplierOptions, "", ""))
+                    </template>
+                </div>
+            }
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit"
+                        class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Create product")</button>
+                <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.ProductId }) : Url.Action("Index"))"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Only one preferred supplier: ticking one clears the others.
+        $(document).on('change', '[data-preferred]', function () {
+            if (this.checked) { $('[data-preferred]').not(this).prop('checked', false); }
+        });
+    </script>
+}

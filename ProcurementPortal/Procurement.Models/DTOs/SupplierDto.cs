@@ -74,5 +74,7 @@ public static class SupplierDto
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
         public bool IsActive { get; set; }
+        public int QuantityInStock { get; set; }
+        public int ReorderLevel { get; set; }
     }
 }

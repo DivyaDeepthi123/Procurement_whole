@@ -1,3 +1,4 @@
+using Procurement.Models.DTOs;
 using Procurement.Models.Entities;
 
 namespace Procurement.Data.Repositories.Interfaces;
@@ -11,7 +12,12 @@ public interface IPurchaseRequestRepository : IRepository<PurchaseRequest>
     Task<List<PurchaseRequest>> GetByEmployeeAsync(int employeeId, string? status = null);
 
     // All requests, newest first, with Employee and Approver. Optional filters; from / to apply to CreatedAt.
-    Task<List<PurchaseRequest>> GetFilteredAsync(string? status = null, int? employeeId = null, DateTime? from = null, DateTime? to = null);
+    Task<List<PurchaseRequest>> GetFilteredAsync(
+        string? status = null,
+        int? employeeId = null,
+        DateTime? from = null,
+        DateTime? to = null
+    );
 
     // Pending requests raised by the manager's direct reports, oldest first.
     Task<List<PurchaseRequest>> GetPendingForManagerAsync(int managerId);
@@ -30,13 +36,19 @@ public interface IPurchaseRequestRepository : IRepository<PurchaseRequest>
     // database: a tracked copy is not updated.
     Task<bool> TryChangeStatusAsync(int requestId, string fromStatus, string toStatus, DateTime updatedAt);
 
-    // Delivered requests (with Employee and Approver), newest delivery first. from / to apply to
-    // UpdatedAt, which holds the delivery time.
-    Task<List<PurchaseRequest>> GetDeliveredAsync(DateTime? from = null, DateTime? to = null);
-
-    // Approved requests with items not fully issued yet (with Employee, Approver and Items), oldest approval first.
-    Task<List<PurchaseRequest>> GetApprovedAwaitingIssueAsync();
-
     // Highest number for the year (e.g. "PR-2026-0042"), or null. Used to generate the next one.
     Task<string?> GetLatestRequestNumberAsync(string prefix);
+
+    // One page, with Employee and Approver, newest first. Optional filters: one employee's requests, or the
+    // requests of everyone reporting to managerId; status; created between from and to; "search" matches the
+    // request number or the employee's name.
+    Task<PagedResult<PurchaseRequest>> GetPagedAsync(
+        PageQuery page,
+        int? employeeId = null,
+        int? managerId = null,
+        string? status = null,
+        DateTime? from = null,
+        DateTime? to = null,
+        string? search = null
+    );
 }

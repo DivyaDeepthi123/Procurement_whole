@@ -1,0 +1,31 @@
+@model UserFormViewModel
+@{
+    ViewData["Title"] = "Create user";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="page-header">
+            <div>
+                <h1>Create user</h1>
+                <p class="subtitle">A username and temporary password are generated and shown once after saving.</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Create" method="post" novalidate>
+                    <partial name="_UserForm" />
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Create user</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_UserFormScript" />
+}

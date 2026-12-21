@@ -33,7 +33,14 @@ public class AuthController : ApiControllerBase
         public string Password { get; set; } = string.Empty;
     }
 
-    public record LoginResponse(string Token, DateTime ExpiresAtUtc, bool MustChangePassword, int UserId, string Username, string Role);
+    public record LoginResponse(
+        string Token,
+        DateTime ExpiresAtUtc,
+        bool MustChangePassword,
+        int UserId,
+        string Username,
+        string Role
+    );
 
     /// <summary>Logs in with username (or email) and password and returns a JWT. Wrong login or a deactivated account: 401.</summary>
     [HttpPost("login")]
@@ -46,7 +53,8 @@ public class AuthController : ApiControllerBase
             user.MustChangePassword
                 ? "Logged in. You must change your temporary password (POST /api/account/change-password) before using the other endpoints."
                 : "Logged in.",
-            CreateLoginResponse(_tokens, user));
+            CreateLoginResponse(_tokens, user)
+        );
     }
 
     // Shared with AccountController.ChangePassword, which returns a fresh token.

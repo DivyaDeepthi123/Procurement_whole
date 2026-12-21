@@ -38,8 +38,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
     private static readonly HashSet<string> OwnAssemblies = new()
     {
-        typeof(IUserService).Assembly.GetName().Name!,          // Procurement.Business
-        typeof(GlobalExceptionHandler).Assembly.GetName().Name! // Procurement.Web
+        typeof(IUserService).Assembly.GetName().Name!, // Procurement.Business
+        typeof(GlobalExceptionHandler).Assembly.GetName().Name!, // Procurement.Web
     };
 
     private const string GenericApiMessage =
@@ -52,7 +52,11 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         _logger = logger;
     }
 
-    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext context,
+        Exception exception,
+        CancellationToken cancellationToken
+    )
     {
         // The client went away; there is nobody to answer.
         if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
@@ -63,11 +67,23 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         var traceId = ApiProblem.TraceId(context);
 
         if (error.Status >= 500)
-            _logger.LogError(exception, "Unhandled error on {Method} {Path} (traceId {TraceId}).",
-                context.Request.Method, context.Request.Path, traceId);
+            _logger.LogError(
+                exception,
+                "Unhandled error on {Method} {Path} (traceId {TraceId}).",
+                context.Request.Method,
+                context.Request.Path,
+                traceId
+            );
         else
-            _logger.LogWarning(exception, "{Status} on {Method} {Path} (traceId {TraceId}): {Message}",
-                error.Status, context.Request.Method, context.Request.Path, traceId, exception.Message);
+            _logger.LogWarning(
+                exception,
+                "{Status} on {Method} {Path} (traceId {TraceId}): {Message}",
+                error.Status,
+                context.Request.Method,
+                context.Request.Path,
+                traceId,
+                exception.Message
+            );
 
         if (isApi)
         {
@@ -77,11 +93,13 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         // Pages: null title or message keeps ErrorViewModel's generic text.
         var model = new ErrorViewModel { StatusCode = error.Status, RequestId = traceId };
-        if (error.Title is not null) model.Title = error.Title;
-        if (error.Message is not null) model.Message = error.Message;
+        if (error.Title is not null)
+            model.Title = error.Title;
+        if (error.Message is not null)
+            model.Message = error.Message;
         context.Items[PageErrorKey] = model;
 
-        return false;   // UseExceptionHandler now re-executes /Home/Error, which shows this model
+        return false; // UseExceptionHandler now re-executes /Home/Error, which shows this model
     }
 
     // Status, page title and user message for an exception. Null title/message means "unexpected error":
@@ -90,11 +108,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         // Database errors that escaped a service: never show the database's own text.
         if (ex is DbUpdateConcurrencyException)
-            return (409, "Changed by someone else",
-                "This record was changed by someone else at the same time. Please reload and try again.");
+            return (
+                409,
+                "Changed by someone else",
+                "This record was changed by someone else at the same time. Please reload and try again."
+            );
         if (ex is DbUpdateException)
-            return (409, "Could not be saved",
-                "The change could not be saved because it conflicts with existing data.");
+            return (
+                409,
+                "Could not be saved",
+                "The change could not be saved because it conflicts with existing data."
+            );
 
         if (ex.Source is null || !OwnAssemblies.Contains(ex.Source))
             return (500, null, null);
@@ -103,10 +127,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         return ex switch
         {
             ArgumentException => (400, "Invalid input", ex.Message),
-            UnauthorizedAccessException => loggedIn ? (403, "Access denied", ex.Message) : (401, "Please sign in", ex.Message),
+            UnauthorizedAccessException => loggedIn
+                ? (403, "Access denied", ex.Message)
+                : (401, "Please sign in", ex.Message),
             KeyNotFoundException => (404, "Not found", ex.Message),
             InvalidOperationException => (isApi ? 409 : 400, "This action could not be completed", ex.Message),
-            _ => (500, null, null)
+            _ => (500, null, null),
         };
     }
 }
@@ -120,7 +146,8 @@ public static class GlobalExceptionHandlerSetup
         // GlobalExceptionHandler logs every exception itself, at the right level and with the traceId;
         // without this the framework would also log each one, even a simple 404, as an error.
         services.AddLogging(logging =>
-            logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None));
+            logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None)
+        );
 
         return services;
     }

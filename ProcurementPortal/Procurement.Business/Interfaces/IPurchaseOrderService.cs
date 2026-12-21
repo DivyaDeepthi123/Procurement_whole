@@ -27,11 +27,27 @@ public interface IPurchaseOrderService
 
     // Newest first. from / to are dates on CreatedAt (to includes that whole day).
     // Throws ArgumentException if from is after to.
-    Task<List<PurchaseOrderDto.ListItem>> GetPurchaseOrdersAsync(int actorId, string? status = null, int? supplierId = null,
-        DateTime? from = null, DateTime? to = null);
+    Task<List<PurchaseOrderDto.ListItem>> GetPurchaseOrdersAsync(
+        int actorId,
+        string? status = null,
+        int? supplierId = null,
+        DateTime? from = null,
+        DateTime? to = null
+    );
 
     Task<PurchaseOrderDto.Details> GetPurchaseOrderByIdAsync(int actorId, int purchaseOrderId);
 
     // Products below their reorder level, grouped by each active supplier that offers them.
     Task<List<PurchaseOrderDto.SupplierSuggestion>> GetReorderSuggestionsAsync(int actorId);
+
+    // One page of purchase orders, filtered and counted in the database. search matches the order number or supplier.
+    Task<PagedResult<PurchaseOrderDto.ListItem>> GetPurchaseOrdersPageAsync(
+        int actorId,
+        PageQuery page,
+        string? status = null,
+        int? supplierId = null,
+        DateTime? from = null,
+        DateTime? to = null,
+        string? search = null
+    );
 }

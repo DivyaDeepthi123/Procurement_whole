@@ -36,7 +36,9 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (supplier is null)
             return ServiceResult<int>.Fail($"Supplier {dto.SupplierId} was not found.");
         if (!supplier.IsActive)
-            return ServiceResult<int>.Conflict($"Supplier '{supplier.SupplierName}' is inactive. Orders can only be placed with active suppliers.");
+            return ServiceResult<int>.Conflict(
+                $"Supplier '{supplier.SupplierName}' is inactive. Orders can only be placed with active suppliers."
+            );
 
         var (lines, linesError) = await LoadLinesAsync(supplier, dto.Items);
         if (linesError is not null)
@@ -56,20 +58,22 @@ public class PurchaseOrderService : IPurchaseOrderService
             SupplierId = supplier.SupplierId,
             Status = PurchaseOrderStatuses.Ordered,
             CreatedBy = actor.UserId,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         // The price is locked now: later changes to the supplier's price don't touch this order.
         foreach (var line in lines)
         {
             var unitPrice = line.Offer!.SupplierPrice;
-            order.Items.Add(new PurchaseOrderItem
-            {
-                ProductId = line.Product.ProductId,
-                QuantityOrdered = line.Quantity,
-                UnitPrice = unitPrice,
-                TotalPrice = line.Quantity * unitPrice
-            });
+            order.Items.Add(
+                new PurchaseOrderItem
+                {
+                    ProductId = line.Product.ProductId,
+                    QuantityOrdered = line.Quantity,
+                    UnitPrice = unitPrice,
+                    TotalPrice = line.Quantity * unitPrice,
+                }
+            );
         }
         order.TotalAmount = order.Items.Sum(i => i.TotalPrice);
 
@@ -89,7 +93,10 @@ public class PurchaseOrderService : IPurchaseOrderService
             }
             catch (DbUpdateException ex) when (IsUniqueViolation(ex))
             {
-                _logger.LogInformation("Order number {OrderNumber} was taken at the same moment; trying the next one.", order.OrderNumber);
+                _logger.LogInformation(
+                    "Order number {OrderNumber} was taken at the same moment; trying the next one.",
+                    order.OrderNumber
+                );
                 saveError = "Another order was created at the same moment. Please try again.";
             }
             catch (DbUpdateException ex)
@@ -102,13 +109,24 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (saveError is not null)
             return ServiceResult<int>.Conflict(saveError);
 
-        _logger.LogInformation("User {ActorId} created purchase order {PurchaseOrderId} ({OrderNumber}) with {ItemCount} item(s).",
-            actorId, order.PurchaseOrderId, order.OrderNumber, order.Items.Count);
-        return ServiceResult<int>.Ok(order.PurchaseOrderId,
-            $"Purchase order {order.OrderNumber} was placed with {supplier.SupplierName}. Total: {order.TotalAmount:N2}.");
+        _logger.LogInformation(
+            "User {ActorId} created purchase order {PurchaseOrderId} ({OrderNumber}) with {ItemCount} item(s).",
+            actorId,
+            order.PurchaseOrderId,
+            order.OrderNumber,
+            order.Items.Count
+        );
+        return ServiceResult<int>.Ok(
+            order.PurchaseOrderId,
+            $"Purchase order {order.OrderNumber} was placed with {supplier.SupplierName}. Total: {order.TotalAmount:N2}."
+        );
     }
 
-    public async Task<ServiceResult> UpdatePurchaseOrderAsync(int actorId, int purchaseOrderId, PurchaseOrderDto.Update dto)
+    public async Task<ServiceResult> UpdatePurchaseOrderAsync(
+        int actorId,
+        int purchaseOrderId,
+        PurchaseOrderDto.Update dto
+    )
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
@@ -116,14 +134,16 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (order is null)
             return ServiceResult.NotFound($"Purchase order {purchaseOrderId} was not found.");
         if (order.Status != PurchaseOrderStatuses.Ordered)
-            return ServiceResult.Conflict($"Purchase order {order.OrderNumber} is {order.Status} and can no longer be changed.");
+            return ServiceResult.Conflict(
+                $"Purchase order {order.OrderNumber} is {order.Status} and can no longer be changed."
+            );
 
         // The supplier stays the same: lines are always checked against the order's own supplier.
         var (lines, linesError) = await LoadLinesAsync(order.Supplier, dto.Items);
         if (linesError is not null)
             return ServiceResult.Fail(linesError);
 
-        // Goods already received with RecordStockIn can't be taken off the order.
+        // Goods already received on the order (StockIn transactions) can't be taken off it.
         var received = await ReceivedByProductAsync(order.PurchaseOrderId);
 
         var keep = new List<PurchaseOrderItem>();
@@ -137,7 +157,8 @@ public class PurchaseOrderService : IPurchaseOrderService
                 var alreadyReceived = received.GetValueOrDefault(item.ProductId);
                 if (line.Quantity < alreadyReceived)
                     return ServiceResult.Conflict(
-                        $"{alreadyReceived} unit(s) of '{line.Product.ProductName}' were already received on this order; the quantity can't be lower.");
+                        $"{alreadyReceived} unit(s) of '{line.Product.ProductName}' were already received on this order; the quantity can't be lower."
+                    );
 
                 if (item.QuantityOrdered != line.Quantity)
                 {
@@ -159,7 +180,7 @@ public class PurchaseOrderService : IPurchaseOrderService
                 ProductId = line.Product.ProductId,
                 QuantityOrdered = line.Quantity,
                 UnitPrice = line.Offer!.SupplierPrice,
-                TotalPrice = line.Quantity * line.Offer.SupplierPrice
+                TotalPrice = line.Quantity * line.Offer.SupplierPrice,
             };
             order.Items.Add(newItem);
             keep.Add(newItem);
@@ -170,7 +191,9 @@ public class PurchaseOrderService : IPurchaseOrderService
         foreach (var removed in order.Items.Except(keep).ToList())
         {
             if (received.GetValueOrDefault(removed.ProductId) > 0)
-                return ServiceResult.Conflict($"'{removed.Product.ProductName}' was already partly received on this order and can't be removed.");
+                return ServiceResult.Conflict(
+                    $"'{removed.Product.ProductName}' was already partly received on this order and can't be removed."
+                );
 
             order.Items.Remove(removed);
             changed = true;
@@ -189,8 +212,17 @@ public class PurchaseOrderService : IPurchaseOrderService
 
             // Checked again in the database (and the order row locked until commit): the lines are only
             // saved if the order is STILL Ordered, so it can't be changed while it is being received or cancelled.
-            if (!await _uow.PurchaseOrders.TryChangeStatusAsync(purchaseOrderId, PurchaseOrderStatuses.Ordered, PurchaseOrderStatuses.Ordered, now))
-                return ServiceResult.Conflict($"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page.");
+            if (
+                !await _uow.PurchaseOrders.TryChangeStatusAsync(
+                    purchaseOrderId,
+                    PurchaseOrderStatuses.Ordered,
+                    PurchaseOrderStatuses.Ordered,
+                    now
+                )
+            )
+                return ServiceResult.Conflict(
+                    $"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page."
+                );
 
             // Items and the order's total are written by one SaveChanges, inside the same transaction.
             if (await TrySaveAsync(_uow, _logger) is { } saveError)
@@ -201,11 +233,17 @@ public class PurchaseOrderService : IPurchaseOrderService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Updating purchase order {PurchaseOrderId} failed.", purchaseOrderId);
-            return ServiceResult.Conflict("The changes could not be saved because of a database error. Please try again.");
+            return ServiceResult.Conflict(
+                "The changes could not be saved because of a database error. Please try again."
+            );
         }
 
-        _logger.LogInformation("User {ActorId} updated purchase order {PurchaseOrderId}; it now has {ItemCount} item(s).",
-            actorId, purchaseOrderId, order.Items.Count);
+        _logger.LogInformation(
+            "User {ActorId} updated purchase order {PurchaseOrderId}; it now has {ItemCount} item(s).",
+            actorId,
+            purchaseOrderId,
+            order.Items.Count
+        );
         return ServiceResult.Ok($"Purchase order {order.OrderNumber} was updated. New total: {order.TotalAmount:N2}.");
     }
 
@@ -217,23 +255,33 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (order is null)
             return ServiceResult.NotFound($"Purchase order {purchaseOrderId} was not found.");
         if (order.Status != PurchaseOrderStatuses.Ordered)
-            return ServiceResult.Conflict($"Purchase order {order.OrderNumber} is {order.Status} and can't be cancelled.");
+            return ServiceResult.Conflict(
+                $"Purchase order {order.OrderNumber} is {order.Status} and can't be cancelled."
+            );
 
         // Checked again in the database: only cancels if the order is STILL Ordered.
         bool cancelled;
         try
         {
             cancelled = await _uow.PurchaseOrders.TryChangeStatusAsync(
-                purchaseOrderId, PurchaseOrderStatuses.Ordered, PurchaseOrderStatuses.Cancelled, DateTime.Now);
+                purchaseOrderId,
+                PurchaseOrderStatuses.Ordered,
+                PurchaseOrderStatuses.Cancelled,
+                DateTime.Now
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Cancelling purchase order {PurchaseOrderId} failed.", purchaseOrderId);
-            return ServiceResult.Conflict("The order could not be cancelled because of a database error. Please try again.");
+            return ServiceResult.Conflict(
+                "The order could not be cancelled because of a database error. Please try again."
+            );
         }
 
         if (!cancelled)
-            return ServiceResult.Conflict($"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page.");
+            return ServiceResult.Conflict(
+                $"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page."
+            );
 
         _logger.LogInformation("User {ActorId} cancelled purchase order {PurchaseOrderId}.", actorId, purchaseOrderId);
         return ServiceResult.Ok($"Purchase order {order.OrderNumber} was cancelled.");
@@ -247,12 +295,16 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (order is null)
             return ServiceResult.NotFound($"Purchase order {purchaseOrderId} was not found.");
         if (order.Status != PurchaseOrderStatuses.Ordered)
-            return ServiceResult.Conflict($"Purchase order {order.OrderNumber} is {order.Status}; only Ordered orders can be received.");
+            return ServiceResult.Conflict(
+                $"Purchase order {order.OrderNumber} is {order.Status}; only Ordered orders can be received."
+            );
 
-        // What is still due on each line: everything, minus anything already received with RecordStockIn.
+        // What is still due on each line: everything, minus anything already received (older partial receipts).
         var received = await ReceivedByProductAsync(order.PurchaseOrderId);
-        var due = order.Items
-            .Select(item => (Item: item, Quantity: item.QuantityOrdered - received.GetValueOrDefault(item.ProductId)))
+        var due = order
+            .Items.Select(item =>
+                (Item: item, Quantity: item.QuantityOrdered - received.GetValueOrDefault(item.ProductId))
+            )
             .ToList();
 
         var now = DateTime.Now;
@@ -265,36 +317,53 @@ public class PurchaseOrderService : IPurchaseOrderService
 
             // 1. Status first, checked again in the database: only succeeds if the order is STILL Ordered.
             //    It also locks the order row until commit, so a second click waits and then finds it Fulfilled.
-            if (!await _uow.PurchaseOrders.TryChangeStatusAsync(
-                    purchaseOrderId, PurchaseOrderStatuses.Ordered, PurchaseOrderStatuses.Fulfilled, now))
-                return ServiceResult.Conflict($"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page.");
+            if (
+                !await _uow.PurchaseOrders.TryChangeStatusAsync(
+                    purchaseOrderId,
+                    PurchaseOrderStatuses.Ordered,
+                    PurchaseOrderStatuses.Fulfilled,
+                    now
+                )
+            )
+                return ServiceResult.Conflict(
+                    $"Purchase order {order.OrderNumber} was received or cancelled a moment ago. Please refresh the page."
+                );
 
             // 2. Every line must still be an active offer from this supplier.
+            var offerIds = new Dictionary<int, int>(); // ProductId -> ProductSupplierId
             foreach (var (item, _) in due)
             {
                 var offer = await _uow.ProductSuppliers.GetOfferAsync(item.ProductId, order.SupplierId);
                 if (offer is null || !offer.IsActive)
                     return ServiceResult.Conflict(
-                        $"'{item.Product.ProductName}' is no longer an active product of {order.Supplier.SupplierName}. Nothing was received.");
+                        $"'{item.Product.ProductName}' is no longer an active product of {order.Supplier.SupplierName}. Nothing was received."
+                    );
+                offerIds[item.ProductId] = offer.ProductSupplierId;
             }
 
-            // 3. Stock in, one line at a time, each with its StockIn transaction.
+            // 3. Stock in, one line at a time, each with its StockIn transaction. The units are added to this
+            //    supplier's stock of the product and to the product total.
             var stockIns = new List<InventoryTransaction>();
             foreach (var (item, quantity) in due.Where(d => d.Quantity > 0))
             {
+                var offerId = offerIds[item.ProductId];
+                await _uow.ProductSuppliers.IncreaseOfferStockAsync(offerId, quantity);
                 var stockAfter = await _uow.Products.IncreaseStockAsync(item.ProductId, quantity, now);
-                stockIns.Add(new InventoryTransaction
-                {
-                    ProductId = item.ProductId,
-                    TransactionType = "StockIn",
-                    Quantity = quantity,
-                    PreviousQuantity = stockAfter - quantity,
-                    PurchaseOrderId = order.PurchaseOrderId,
-                    PurchaseRequestId = null,
-                    Remarks = $"Received from {order.Supplier.SupplierName} on {order.OrderNumber}",
-                    PerformedBy = actor.UserId,
-                    TransactionDate = now
-                });
+                stockIns.Add(
+                    new InventoryTransaction
+                    {
+                        ProductId = item.ProductId,
+                        ProductSupplierId = offerId,
+                        TransactionType = "StockIn",
+                        Quantity = quantity,
+                        PreviousQuantity = stockAfter - quantity,
+                        PurchaseOrderId = order.PurchaseOrderId,
+                        PurchaseRequestId = null,
+                        Remarks = $"Received from {order.Supplier.SupplierName} on {order.OrderNumber}",
+                        PerformedBy = actor.UserId,
+                        TransactionDate = now,
+                    }
+                );
                 unitsReceived += quantity;
             }
 
@@ -307,41 +376,84 @@ public class PurchaseOrderService : IPurchaseOrderService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Receiving purchase order {PurchaseOrderId} failed.", purchaseOrderId);
-            return ServiceResult.Conflict("The order could not be received because of a database error. Nothing was changed. Please try again.");
+            return ServiceResult.Conflict(
+                "The order could not be received because of a database error. Nothing was changed. Please try again."
+            );
         }
 
-        _logger.LogInformation("User {ActorId} received purchase order {PurchaseOrderId} ({Units} unit(s)).",
-            actorId, purchaseOrderId, unitsReceived);
-        return ServiceResult.Ok($"Purchase order {order.OrderNumber} was received: {unitsReceived} unit(s) added to stock.");
+        _logger.LogInformation(
+            "User {ActorId} received purchase order {PurchaseOrderId} ({Units} unit(s)).",
+            actorId,
+            purchaseOrderId,
+            unitsReceived
+        );
+        return ServiceResult.Ok(
+            $"Purchase order {order.OrderNumber} was received: {unitsReceived} unit(s) added to stock."
+        );
     }
 
     // ================================================================ Queries
 
-    public async Task<List<PurchaseOrderDto.ListItem>> GetPurchaseOrdersAsync(int actorId, string? status = null, int? supplierId = null,
-        DateTime? from = null, DateTime? to = null)
+    public async Task<List<PurchaseOrderDto.ListItem>> GetPurchaseOrdersAsync(
+        int actorId,
+        string? status = null,
+        int? supplierId = null,
+        DateTime? from = null,
+        DateTime? to = null
+    )
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
         var fromDate = from?.Date;
-        var toEnd = to?.Date.AddDays(1).AddTicks(-1);   // include the whole "to" day
+        var toEnd = to?.Date.AddDays(1).AddTicks(-1); // include the whole "to" day
         if (fromDate > toEnd)
             throw new ArgumentException("The start date must be on or before the end date.");
 
-        var orders = await _uow.PurchaseOrders.GetAllWithSupplierAsync(CleanOptional(status), supplierId, fromDate, toEnd);
+        var orders = await _uow.PurchaseOrders.GetAllWithSupplierAsync(
+            CleanOptional(status),
+            supplierId,
+            fromDate,
+            toEnd
+        );
         return orders.Select(o => Fill(o, new PurchaseOrderDto.ListItem())).ToList();
+    }
+
+    public async Task<PagedResult<PurchaseOrderDto.ListItem>> GetPurchaseOrdersPageAsync(
+        int actorId,
+        PageQuery page,
+        string? status = null,
+        int? supplierId = null,
+        DateTime? from = null,
+        DateTime? to = null,
+        string? search = null
+    )
+    {
+        await RequireActorAsync(_uow, actorId, "InventoryAdmin");
+
+        var (fromDate, toEnd) = DateRange(from, to);
+        var orders = await _uow.PurchaseOrders.GetPagedAsync(
+            page,
+            CleanOptional(status),
+            supplierId,
+            fromDate,
+            toEnd,
+            CleanOptional(search)
+        );
+        return orders.Map(o => Fill(o, new PurchaseOrderDto.ListItem()));
     }
 
     public async Task<PurchaseOrderDto.Details> GetPurchaseOrderByIdAsync(int actorId, int purchaseOrderId)
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
-        var order = await _uow.PurchaseOrders.GetWithDetailsAsync(purchaseOrderId)
-                    ?? throw new KeyNotFoundException($"Purchase order {purchaseOrderId} was not found.");
+        var order =
+            await _uow.PurchaseOrders.GetWithDetailsAsync(purchaseOrderId)
+            ?? throw new KeyNotFoundException($"Purchase order {purchaseOrderId} was not found.");
         var received = await ReceivedByProductAsync(order.PurchaseOrderId);
 
         var details = Fill(order, new PurchaseOrderDto.Details());
-        details.Items = order.Items
-            .OrderBy(i => i.Product.ProductName)
+        details.Items = order
+            .Items.OrderBy(i => i.Product.ProductName)
             .Select(i => new PurchaseOrderDto.ItemDetails
             {
                 OrderItemId = i.OrderItemId,
@@ -351,7 +463,7 @@ public class PurchaseOrderService : IPurchaseOrderService
                 QuantityOrdered = i.QuantityOrdered,
                 QuantityReceived = received.GetValueOrDefault(i.ProductId),
                 UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
+                TotalPrice = i.TotalPrice,
             })
             .ToList();
         return details;
@@ -362,28 +474,29 @@ public class PurchaseOrderService : IPurchaseOrderService
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
         // Same rule as StockService.GetReorderList: active offers (active product and supplier)
-        // whose product's stock is below its reorder level.
-        var offers = await _uow.ProductSuppliers.GetActiveWithDetailsAsync();
+        // whose own stock is below their own reorder level.
+        var offers = await _uow.ProductSuppliers.GetLowStockOffersAsync();
         return offers
-            .Where(ps => ps.Product.AvailableQuantity < ps.Product.ReorderLevel)
             .GroupBy(ps => ps.SupplierId)
             .Select(g => new PurchaseOrderDto.SupplierSuggestion
             {
                 SupplierId = g.Key,
                 SupplierName = g.First().Supplier.SupplierName,
                 Items = g.OrderBy(ps => ps.Product.ProductName)
-                         .Select(ps => new PurchaseOrderDto.SuggestionItem
-                         {
-                             ProductId = ps.ProductId,
-                             ProductName = ps.Product.ProductName,
-                             SKU = ps.Product.SKU,
-                             SupplierPrice = ps.SupplierPrice,
-                             IsPreferred = ps.IsPreferred,
-                             AvailableQuantity = ps.Product.AvailableQuantity,
-                             ReorderLevel = ps.Product.ReorderLevel,
-                             SuggestedQuantity = Math.Max(1, ps.Product.ReorderLevel * 2 - ps.Product.AvailableQuantity)
-                         })
-                         .ToList()
+                    .Select(ps => new PurchaseOrderDto.SuggestionItem
+                    {
+                        ProductSupplierId = ps.ProductSupplierId,
+                        ProductId = ps.ProductId,
+                        ProductName = ps.Product.ProductName,
+                        SKU = ps.Product.SKU,
+                        SupplierPrice = ps.SupplierPrice,
+                        IsPreferred = ps.IsPreferred,
+                        AvailableQuantity = ps.QuantityInStock,
+                        ReorderLevel = ps.ReorderLevel,
+                        ProductAvailableQuantity = ps.Product.AvailableQuantity,
+                        SuggestedQuantity = Math.Max(1, ps.ReorderLevel * 2 - ps.QuantityInStock),
+                    })
+                    .ToList(),
             })
             .OrderBy(s => s.SupplierName)
             .ToList();
@@ -393,7 +506,10 @@ public class PurchaseOrderService : IPurchaseOrderService
 
     // Each posted line with its product and the supplier's offer for it.
     // Checks: at least one line, quantity above 0, no product listed twice, every product exists.
-    private async Task<(List<Line> Lines, string? Error)> LoadLinesAsync(Supplier supplier, List<PurchaseOrderDto.ItemInput>? items)
+    private async Task<(List<Line> Lines, string? Error)> LoadLinesAsync(
+        Supplier supplier,
+        List<PurchaseOrderDto.ItemInput>? items
+    )
     {
         var lines = new List<Line>();
 
@@ -445,7 +561,8 @@ public class PurchaseOrderService : IPurchaseOrderService
         return $"{prefix}{next:D4}";
     }
 
-    private static T Fill<T>(PurchaseOrder o, T item) where T : PurchaseOrderDto.ListItem
+    private static T Fill<T>(PurchaseOrder o, T item)
+        where T : PurchaseOrderDto.ListItem
     {
         item.PurchaseOrderId = o.PurchaseOrderId;
         item.OrderNumber = o.OrderNumber;

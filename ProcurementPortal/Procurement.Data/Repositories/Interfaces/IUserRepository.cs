@@ -17,6 +17,11 @@ public interface IUserRepository : IRepository<User>
     // All users with Role and Manager, for the admin user list.
     Task<List<User>> GetAllWithDetailsAsync();
 
+    // One page, with Role and Manager, filtered (name, username or email; role; active) and counted in the
+    // database. System admins first, then active users, then by first and last name.
+    Task<Procurement.Models.DTOs.PagedResult<User>> GetPagedAsync(Procurement.Models.DTOs.PageQuery page,
+        string? search = null, int? roleId = null, bool? isActive = null);
+
     Task<List<User>> GetDirectReportsAsync(int managerId);
     Task<List<User>> GetActiveByRoleAsync(string role);
 }

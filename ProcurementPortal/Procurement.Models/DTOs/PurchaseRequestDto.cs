@@ -3,7 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Procurement.Models.DTOs;
 
 // All data passed in and out of IPurchaseRequestService.
-// Status values (plain text): "Pending", "Approved", "Rejected", "Cancelled", "Delivered".
+// Status values (plain text): "Pending", "Approved" (goods issued from stock on approval), "Rejected", "Cancelled".
+// "Delivered" only appears on requests from before approval issued the stock.
 public static class PurchaseRequestDto
 {
     // ---- One line the employee picks from the catalog: a supplier offer and a quantity.

@@ -48,6 +48,17 @@ internal static class ServiceHelpers
     public static string? CheckOptional(string? value, string field, int maxLength) =>
         value is not null && value.Length > maxLength ? $"{field} can't be longer than {maxLength} characters." : null;
 
+    // A date filter: from the start of "from" to the end of "to" (the whole day is included).
+    // Throws ArgumentException when "from" is after "to".
+    public static (DateTime? From, DateTime? To) DateRange(DateTime? from, DateTime? to)
+    {
+        var fromDate = from?.Date;
+        var toEnd = to?.Date.AddDays(1).AddTicks(-1);
+        if (fromDate > toEnd)
+            throw new ArgumentException("The start date must be on or before the end date.");
+        return (fromDate, toEnd);
+    }
+
     public static bool IsValidEmail(string email) => new EmailAddressAttribute().IsValid(email);
 
     // True when the database refused a save because of a unique index (SQL Server errors 2601 / 2627).
@@ -83,7 +94,8 @@ internal static class ServiceHelpers
             // Unique index (e.g. same SKU, email or name saved at the same moment by someone else).
             2601 or 2627 => "This could not be saved because a record with the same details already exists.",
             // Foreign key or check constraint.
-            547 => "This could not be saved because it conflicts with related data. Please check your entries and try again.",
-            _ => "The changes could not be saved because of a database error. Please try again."
+            547 =>
+                "This could not be saved because it conflicts with related data. Please check your entries and try again.",
+            _ => "The changes could not be saved because of a database error. Please try again.",
         };
 }

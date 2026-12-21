@@ -1,0 +1,90 @@
+@model PurchaseOrderDto.Details
+@{
+    ViewData["Title"] = Model.OrderNumber;
+    var open = Model.Status == "Ordered";
+    var due = Model.Items.Sum(i => Math.Max(0, i.QuantityOrdered - i.QuantityReceived));
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Purchase orders</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.OrderNumber</li>
+    </ol>
+</nav>
+
+<div class="page-header">
+    <div>
+        <h1>@Model.OrderNumber</h1>
+        <p class="subtitle">
+            <partial name="_StatusBadge"
+                     model="Model.Status" /> · @Model.SupplierName · created @Model.CreatedAt.ToString("d MMM yyyy") by @Model.CreatedByName</p>
+    </div>
+    @if (open)
+    {
+        <div class="d-flex gap-2 flex-wrap">
+            <form asp-action="Receive" asp-route-id="@Model.PurchaseOrderId" method="post"
+                  data-confirm="Mark @Model.OrderNumber as Fulfilled? All @due unit(s) on it are added to stock."
+                  data-confirm-title="Mark order fulfilled"
+                  data-confirm-button="Mark fulfilled"
+                  data-confirm-variant="success">
+                <button type="submit" class="btn btn-success">Mark fulfilled (receive goods)</button>
+            </form>
+            <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline-primary">Edit</a>
+            <form asp-action="Cancel" asp-route-id="@Model.PurchaseOrderId" method="post"
+                  data-confirm="Cancel purchase order @Model.OrderNumber? This can't be undone."
+                  data-confirm-title="Cancel order"
+                  data-confirm-button="Cancel order">
+                <button type="submit" class="btn btn-outline-danger">Cancel order</button>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Lines</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Ordered</th>
+                    <th class="text-end">Received</th>
+                    <th class="text-end">Unit price</th>
+                    <th class="text-end">Line total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Products"
+                               asp-action="Details"
+                               asp-route-id="@i.ProductId"
+                               class="fw-semibold text-decoration-none">@i.ProductName</a>
+                            <div class="small text-muted">@i.SKU</div>
+                        </td>
+                        <td class="text-end">@i.QuantityOrdered</td>
+                        <td class="text-end">@i.QuantityReceived</td>
+                        <td class="text-end">@i.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">@i.TotalPrice.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4" class="text-end">Total</th>
+                    <th class="text-end">@Model.TotalAmount.ToString("N2")</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@if (open)
+{
+    <p class="small text-muted">When the goods arrive, “Mark fulfilled” adds every line to the supplier's stock
+        (one stock-in transaction per line) and closes the order.</p>
+}

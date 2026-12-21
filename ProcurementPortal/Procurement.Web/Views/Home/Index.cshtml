@@ -1,8 +1,55 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="subtitle">@Model.RoleLabel</p>
+    </div>
+</div>
+
+@if (Model.Stats.Count > 0)
+{
+    <div class="row g-3 mb-4">
+        @foreach (var s in Model.Stats)
+        {
+            <div class="col-6 col-lg-3">
+                @if (s.Url is not null)
+                {
+                    <a href="@s.Url" class="card stat-card quick-link h-100">
+                        <div class="card-body">
+                            <div class="stat-value">@s.Value</div>
+                            <div class="stat-label">@s.Label</div>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <div class="card stat-card h-100">
+                        <div class="card-body">
+                            <div class="stat-value">@s.Value</div>
+                            <div class="stat-label">@s.Label</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h6 fw-semibold mb-3">Tasks</h2>
+<div class="row g-3">
+    @foreach (var l in Model.Links)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a href="@l.Url" class="card quick-link h-100">
+                <div class="card-body">
+                    <h3 class="h6 fw-semibold mb-1 text-primary">@l.Title</h3>
+                    <p class="text-muted small mb-0">@l.Description</p>
+                </div>
+            </a>
+        </div>
+    }
 </div>

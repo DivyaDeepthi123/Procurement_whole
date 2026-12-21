@@ -1,31 +1,169 @@
-html {
-  font-size: 14px;
+/* Procurement Portal: plain, official theme on top of Bootstrap 5.
+   Flat colours, thin borders, no shadows, gradients, animations or decorative shapes. */
+:root {
+    --portal-primary: #1f3b5c;
+    --portal-primary-dark: #152a42;
+    --portal-border: #d0d5dc;
+    --bs-primary: #1f3b5c;
+    --bs-primary-rgb: 31, 59, 92;
+    --bs-link-color: #1f4f80;
+    --bs-link-color-rgb: 31, 79, 128;
+    --bs-link-hover-color: #152a42;
+    --bs-body-bg: #f4f5f7;
+    --bs-border-color: var(--portal-border);
+    --bs-border-radius: .2rem;
+    --bs-border-radius-sm: .15rem;
+    --bs-border-radius-lg: .25rem;
+    --bs-border-radius-pill: .2rem;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+html { font-size: 14px; }
+body { color: #1d2630; }
+
+.btn-primary {
+    --bs-btn-bg: var(--portal-primary);
+    --bs-btn-border-color: var(--portal-primary);
+    --bs-btn-hover-bg: var(--portal-primary-dark);
+    --bs-btn-hover-border-color: var(--portal-primary-dark);
+    --bs-btn-active-bg: var(--portal-primary-dark);
+    --bs-btn-active-border-color: var(--portal-primary-dark);
+    --bs-btn-disabled-bg: var(--portal-primary);
+    --bs-btn-disabled-border-color: var(--portal-primary);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--portal-primary);
+    --bs-btn-border-color: var(--portal-primary);
+    --bs-btn-hover-bg: var(--portal-primary);
+    --bs-btn-hover-border-color: var(--portal-primary);
+    --bs-btn-active-bg: var(--portal-primary);
+}
+.btn,
+.form-control,
+.form-select,
+.alert,
+.card,
+.dropdown-menu,
+.modal-content { box-shadow: none !important; }
+.fade { transition: none; }
+
+.pagination {
+    --bs-pagination-active-bg: var(--portal-primary);
+    --bs-pagination-active-border-color: var(--portal-primary);
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* Header bar: one solid colour. */
+.bg-portal { background: var(--portal-primary); }
+.navbar-brand { font-weight: 600; }
+.navbar .user-name { color: #fff; }
+.navbar .user-role { color: rgba(255, 255, 255, .75); }
+
+/* Page header: title on the left, actions on the right. */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid var(--portal-border);
+}
+.page-header h1 {
+    font-size: 1.45rem;
+    font-weight: 600;
+    margin: 0;
+}
+.page-header .subtitle {
+    color: var(--bs-secondary-color);
+    margin: .15rem 0 0;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+.card { border: 1px solid var(--portal-border); }
+.card-header {
+    background: #eef0f3;
+    border-bottom: 1px solid var(--portal-border);
+    font-weight: 600;
 }
 
-body {
-  margin-bottom: 60px;
+.table > :not(caption) > * > * { padding: .55rem .7rem; }
+.table thead th {
+    background: #eef0f3;
+    color: #1d2630;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.table-actions {
+    white-space: nowrap;
+    text-align: end;
+}
+.table-actions form { display: inline; }
+
+.filter-bar {
+    background: #fff;
+    border: 1px solid var(--portal-border);
+    border-radius: var(--bs-border-radius);
+    padding: .85rem;
+    margin-bottom: 1rem;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* Labels (status, preferred, stock): small, square and plain. */
+.badge {
+    font-weight: 500;
+    font-size: .78rem;
+    padding: .3em .55em;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+/* Dashboard figures. */
+.stat-card .stat-value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.1;
+}
+.stat-card .stat-label { color: var(--bs-secondary-color); }
+.quick-link {
+    text-decoration: none;
+    color: inherit;
+}
+.quick-link:hover {
+    border-color: var(--portal-primary);
+    color: inherit;
+}
+
+/* Sign-in page. */
+.auth-wrapper {
+    max-width: 420px;
+    margin: 3rem auto;
+}
+
+/* Validation. */
+.field-validation-error {
+    color: var(--bs-danger);
+    font-size: .85rem;
+}
+.input-validation-error { border-color: var(--bs-danger) !important; }
+.validation-summary-errors ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+.validation-summary-valid { display: none; }
+
+.credential-box {
+    font-family: SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 1.1rem;
+}
+
+dl.details dt {
+    color: var(--bs-secondary-color);
+    font-weight: 500;
+}
+dl.details dd { margin-bottom: .65rem; }
+
+.error-code {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+@media (max-width: 575.98px) {
+    .page-header h1 { font-size: 1.25rem; }
 }

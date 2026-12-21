@@ -18,7 +18,10 @@ public class UsersController : ApiControllerBase
 {
     private readonly IUserService _users;
 
-    public UsersController(IUserService users) => _users = users;
+    public UsersController(IUserService users)
+    {
+        _users = users;
+    }
 
     // ---------------------------------------------------------------- SystemAdmin
 
@@ -29,14 +32,21 @@ public class UsersController : ApiControllerBase
     public async Task<IActionResult> Create(UserDto.Save dto)
     {
         var created = await _users.CreateUserAsync(ActorId, dto);
-        return this.CreatedSuccess($"User {created.FullName} was created. Give them the username and temporary password.", created);
+        return this.CreatedSuccess(
+            $"User {created.FullName} was created. Give them the username and temporary password.",
+            created
+        );
     }
 
     /// <summary>SystemAdmin: lists users. Optional filters: search (name, username, email), roleId, isActive.</summary>
     [HttpGet]
     [Authorize(Roles = ApiRoles.SystemAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] int? roleId, [FromQuery] bool? isActive)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] int? roleId,
+        [FromQuery] bool? isActive
+    )
     {
         var users = await _users.GetAllUsersAsync(ActorId, search, roleId, isActive);
         return this.Success($"{users.Count} user(s).", users);
@@ -46,8 +56,10 @@ public class UsersController : ApiControllerBase
     [HttpGet("{id:int}")]
     [Authorize(Roles = ApiRoles.SystemAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetById(int id) =>
-        this.Success("User details.", await _users.GetUserByIdAsync(ActorId, id));
+    public async Task<IActionResult> GetById(int id)
+    {
+        return this.Success("User details.", await _users.GetUserByIdAsync(ActorId, id));
+    }
 
     /// <summary>SystemAdmin: updates a user's name, email, role and manager.</summary>
     [HttpPut("{id:int}")]
