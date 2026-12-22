@@ -46,10 +46,10 @@
                 else
                 {
                     var approved = Model.Status is "Approved" or "Delivered";
-                    <div class="alert @(approved ? "alert-success" : "alert-danger") mb-3">
-                        <strong>@(approved ? "Approved" : "Rejected")</strong>@(Model.ApproverName is null ? "" : $" by {Model.ApproverName}")
-                        @if (approved) { <span> · items issued from stock</span> }
-                    </div>
+                    <p class="mb-3">
+                        <partial name="_StatusBadge" model="@(approved ? "Approved" : "Rejected")" />@(Model.ApproverName is null ? "" : $" by {Model.ApproverName}")
+                        @if (approved) { <span class="text-muted"> · items issued from stock</span> }
+                    </p>
                     <div class="small text-muted mb-1">Comments</div>
                     <p class="mb-0"
                        style="white-space:pre-line">@(string.IsNullOrWhiteSpace(Model.ApprovalComments) ? "No comments." : Model.ApprovalComments)</p>

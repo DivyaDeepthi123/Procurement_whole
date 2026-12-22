@@ -29,7 +29,7 @@
                   data-confirm-title="Mark order fulfilled"
                   data-confirm-button="Mark fulfilled"
                   data-confirm-variant="success">
-                <button type="submit" class="btn btn-success">Mark fulfilled (receive goods)</button>
+                <button type="submit" class="btn btn-success">Mark fulfilled</button>
             </form>
             <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline-primary">Edit</a>
             <form asp-action="Cancel" asp-route-id="@Model.PurchaseOrderId" method="post"
@@ -60,10 +60,7 @@
                 {
                     <tr>
                         <td>
-                            <a asp-controller="Products"
-                               asp-action="Details"
-                               asp-route-id="@i.ProductId"
-                               class="fw-semibold text-decoration-none">@i.ProductName</a>
+                            <span class="fw-semibold">@i.ProductName</span>
                             <div class="small text-muted">@i.SKU</div>
                         </td>
                         <td class="text-end">@i.QuantityOrdered</td>
@@ -83,8 +80,4 @@
     </div>
 </div>
 
-@if (open)
-{
-    <p class="small text-muted">When the goods arrive, “Mark fulfilled” adds every line to the supplier's stock
-        (one stock-in transaction per line) and closes the order.</p>
-}
+

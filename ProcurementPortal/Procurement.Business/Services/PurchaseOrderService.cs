@@ -473,8 +473,8 @@ public class PurchaseOrderService : IPurchaseOrderService
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
-        // Same rule as StockService.GetReorderList: active offers (active product and supplier)
-        // whose own stock is below their own reorder level.
+        // Same rule as StockService.GetReorderList: products whose total stock is below the product's
+        // reorder level, listed under every active supplier that offers them.
         var offers = await _uow.ProductSuppliers.GetLowStockOffersAsync();
         return offers
             .GroupBy(ps => ps.SupplierId)
@@ -492,9 +492,9 @@ public class PurchaseOrderService : IPurchaseOrderService
                         SupplierPrice = ps.SupplierPrice,
                         IsPreferred = ps.IsPreferred,
                         AvailableQuantity = ps.QuantityInStock,
-                        ReorderLevel = ps.ReorderLevel,
+                        ReorderLevel = ps.Product.ReorderLevel,
                         ProductAvailableQuantity = ps.Product.AvailableQuantity,
-                        SuggestedQuantity = Math.Max(1, ps.ReorderLevel * 2 - ps.QuantityInStock),
+                        SuggestedQuantity = SuggestedFor(ps.Product),
                     })
                     .ToList(),
             })
@@ -502,7 +502,51 @@ public class PurchaseOrderService : IPurchaseOrderService
             .ToList();
     }
 
+    public async Task<List<PurchaseOrderDto.ReorderProduct>> GetReorderProductsAsync(int actorId, bool onlyLow = true)
+    {
+        await RequireActorAsync(_uow, actorId, "InventoryAdmin");
+
+        // Each product with every active offer, so any supplier of the product can be chosen when adding
+        // it to the cart.
+        var offers = onlyLow
+            ? await _uow.ProductSuppliers.GetLowStockOffersAsync()
+            : await _uow.ProductSuppliers.GetOrderableOffersAsync();
+        return offers
+            .GroupBy(ps => ps.ProductId)
+            .Select(g =>
+            {
+                var product = g.First().Product;
+                return new PurchaseOrderDto.ReorderProduct
+                {
+                    ProductId = product.ProductId,
+                    ProductName = product.ProductName,
+                    SKU = product.SKU,
+                    AvailableQuantity = product.AvailableQuantity,
+                    ReorderLevel = product.ReorderLevel,
+                    Offers = g.OrderByDescending(ps => ps.IsPreferred)
+                        .ThenBy(ps => ps.SupplierPrice)
+                        .Select(ps => new PurchaseOrderDto.ReorderOffer
+                        {
+                            ProductSupplierId = ps.ProductSupplierId,
+                            SupplierId = ps.SupplierId,
+                            SupplierName = ps.Supplier.SupplierName,
+                            SupplierPrice = ps.SupplierPrice,
+                            IsPreferred = ps.IsPreferred,
+                            QuantityInStock = ps.QuantityInStock,
+                            SuggestedQuantity = SuggestedFor(product),
+                        })
+                        .ToList(),
+                };
+            })
+            .OrderBy(p => p.ProductName)
+            .ToList();
+    }
+
     // ================================================================ Helpers
+
+    // How many to order: (product reorder level x 2) - total stock, never below 1 (so 1 when not low).
+    private static int SuggestedFor(Product product) =>
+        Math.Max(1, product.ReorderLevel * 2 - product.AvailableQuantity);
 
     // Each posted line with its product and the supplier's offer for it.
     // Checks: at least one line, quantity above 0, no product listed twice, every product exists.

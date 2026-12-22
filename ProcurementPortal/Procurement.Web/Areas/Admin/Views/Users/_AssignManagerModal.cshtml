@@ -1,0 +1,52 @@
+@model AssignManagerViewModel
+@* Opened by a "Needs manager" button (data-user-id, data-user-name): assigns one employee to an active manager. *@
+<div class="modal fade" id="assignManagerModal" tabindex="-1" aria-labelledby="assignManagerTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="AssignManager" method="post" class="modal-content">
+            <input type="hidden" name="id" id="assignManagerUserId" />
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="assignManagerTitle">Assign manager</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @if (Model.Managers.Any())
+                {
+                    <label for="assignManagerSelect" class="form-label">Manager</label>
+                    <select id="assignManagerSelect" name="managerId" class="form-select" required>
+                        <option value="">Choose a manager…</option>
+                        @foreach (var m in Model.Managers)
+                        {
+                            <option value="@m.Value">@m.Text</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <p class="text-danger mb-0">There are no active managers. Create a manager first.</p>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Discard</button>
+                @if (Model.Managers.Any())
+                {
+                    <button type="submit" class="btn btn-primary">Assign</button>
+                }
+                else
+                {
+                    <a asp-action="Create" asp-route-roleId="@AppRoles.ManagerId" class="btn btn-primary">Create manager</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.getElementById('assignManagerModal').addEventListener('show.bs.modal', function (e) {
+        var trigger = e.relatedTarget;
+        if (!trigger) { return; }
+        document.getElementById('assignManagerUserId').value = trigger.dataset.userId;
+        document.getElementById('assignManagerUserName').textContent = trigger.dataset.userName;
+        var select = document.getElementById('assignManagerSelect');
+        if (select) { select.value = ''; }
+    });
+</script>

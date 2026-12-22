@@ -50,7 +50,6 @@
                 <thead>
                     <tr>
                         <th>Name</th>
-                        <th>Status</th>
                         <th class="text-end">Products</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -60,7 +59,6 @@
                     {
                         <tr class="@(c.IsActive ? "" : "text-muted")">
                             <td class="fw-semibold">@c.CategoryName</td>
-                            <td><partial name="_StatusBadge" model="@(c.IsActive ? "Active" : "Inactive")" /></td>
                             <td class="text-end">@c.ProductCount</td>
                             <td class="table-actions">
                                 <a asp-action="Edit"

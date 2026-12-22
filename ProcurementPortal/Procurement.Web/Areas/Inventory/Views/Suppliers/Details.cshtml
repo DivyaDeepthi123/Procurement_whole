@@ -16,8 +16,7 @@
     <div>
         <h1>@Model.SupplierName</h1>
         <p class="subtitle">
-            <partial name="_StatusBadge"
-                     model="@(Model.IsActive ? "Active" : "Inactive")" /> · since @Model.CreatedAt.ToString("d MMM yyyy")</p>
+            Since @Model.CreatedAt.ToString("d MMM yyyy")</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if (Model.IsActive)
@@ -81,26 +80,20 @@
                                 <th>Product</th>
                                 <th class="text-end">Price</th>
                                 <th class="text-end">In stock</th>
-                                <th class="text-end">Reorder level</th>
                                 <th>Offer</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var p in Model.Products.OrderBy(p => p.ProductName))
                             {
-                                <tr>
+                                <tr class="@(p.IsActive ? "" : "text-muted")">
                                     <td>
-                                        <a asp-controller="Products"
-                                           asp-action="Details"
-                                           asp-route-id="@p.ProductId"
-                                           class="fw-semibold text-decoration-none">@p.ProductName</a>
+                                        <span class="fw-semibold">@p.ProductName</span>
                                         <div class="small text-muted">@p.SKU @(p.ProductIsActive ? "" : "· product inactive")</div>
                                     </td>
                                     <td class="text-end">@p.SupplierPrice.ToString("N2")</td>
-                                    <td class="text-end @(p.IsActive && p.QuantityInStock < p.ReorderLevel ? "text-danger fw-semibold" : "")">@p.QuantityInStock</td>
-                                    <td class="text-end">@p.ReorderLevel</td>
+                                    <td class="text-end">@p.QuantityInStock</td>
                                     <td>
-                                        <partial name="_StatusBadge" model="@(p.IsActive ? "Active" : "Inactive")" />
                                         @if (p.IsPreferred) { <span class="badge border border-primary text-primary">Preferred</span> }
                                     </td>
                                 </tr>

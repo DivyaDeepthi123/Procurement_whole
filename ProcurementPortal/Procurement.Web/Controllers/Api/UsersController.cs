@@ -74,7 +74,7 @@ public class UsersController : ApiControllerBase
     // ---------------------------------------------------------------- SystemAdmin or Manager
 
     /// <summary>SystemAdmin (any user except a SystemAdmin) or Manager (own employees): deactivates a user.</summary>
-    [HttpPost("{id:int}/deactivate")]
+    [HttpPatch("{id:int}/deactivate")]
     [Authorize(Roles = ApiRoles.SystemAdminOrManager)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id)
@@ -84,7 +84,7 @@ public class UsersController : ApiControllerBase
     }
 
     /// <summary>SystemAdmin (any user except a SystemAdmin) or Manager (own employees): reactivates a user.</summary>
-    [HttpPost("{id:int}/reactivate")]
+    [HttpPatch("{id:int}/reactivate")]
     [Authorize(Roles = ApiRoles.SystemAdminOrManager)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reactivate(int id)

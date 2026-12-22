@@ -121,7 +121,7 @@ else
             <button type="submit"
                     class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Submit for approval")</button>
             <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.RequestId }) : Url.Action("Index"))"
-               class="btn btn-outline-secondary">Cancel</a>
+               class="btn btn-outline-secondary">Discard</a>
         </div>
     </form>
 }

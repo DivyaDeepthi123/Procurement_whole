@@ -23,12 +23,8 @@ public interface IProductService
     // Re-activates the offer if this supplier offered the product before. Data = the ProductSupplierId.
     Task<ServiceResult<int>> AddSupplierToProductAsync(int actorId, int productId, ProductDto.SupplierOffer dto);
 
-    // Sets the offer's price and its product's reorder level (one value per product).
-    Task<ServiceResult> UpdatePriceAndReorderLevelAsync(
-        int actorId,
-        int productSupplierId,
-        ProductDto.PriceAndReorder dto
-    );
+    // Sets the offer's price. (The reorder level belongs to the product: see UpdateProductAsync.)
+    Task<ServiceResult> UpdateOfferPriceAsync(int actorId, int productSupplierId, ProductDto.OfferPrice dto);
 
     Task<ServiceResult> DeactivateProductSupplierAsync(int actorId, int productSupplierId);
 

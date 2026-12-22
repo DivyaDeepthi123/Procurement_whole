@@ -2,7 +2,6 @@
 @{
     var p = Model.Product;
     ViewData["Title"] = p.ProductName;
-    var low = p.AvailableQuantity < p.ReorderLevel;
 }
 
 <nav aria-label="breadcrumb">
@@ -18,7 +17,7 @@
     <div>
         <h1>@p.ProductName</h1>
         <p class="subtitle">
-            <code>@p.SKU</code> · @p.CategoryName · <partial name="_StatusBadge" model="@(p.IsActive ? "Active" : "Inactive")" />
+            <code>@p.SKU</code> · @p.CategoryName
         </p>
     </div>
     <div class="d-flex gap-2">
@@ -45,39 +44,22 @@
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-sm-4">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-value">@p.AvailableQuantity</div>
-                <div class="stat-label">Total in stock (all suppliers)@if (low) { <span class="text-danger"> – below reorder level</span> }</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-value">@p.ReorderLevel</div>
-                <div class="stat-label">Product reorder level</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-value">@p.Suppliers.Count(s => s.IsActive)</div>
-                <div class="stat-label">Active supplier offers</div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="card mb-4">
-    <div class="card-header">Suppliers and prices</div>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Suppliers and prices</span>
+        <button type="button" class="btn btn-sm btn-primary btn-icon-sm"
+                data-bs-toggle="modal" data-bs-target="#addSupplierModal"
+                title="Add or reactivate a supplier" aria-label="Add or reactivate a supplier">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 2v12M2 8h12" />
+            </svg>
+        </button>
+    </div>
     @if (!p.Suppliers.Any())
     {
         <partial name="_EmptyState"
-                 model="@(new EmptyStateModel("No suppliers yet", "Add a supplier below so employees can order this product."))" />
+                 model="@(new EmptyStateModel("No suppliers yet", "Use + to add a supplier so employees can order this product."))" />
     }
     else
     {
@@ -88,7 +70,6 @@
                         <th>Supplier</th>
                         <th class="text-end">Price per unit</th>
                         <th class="text-end">In stock</th>
-                        <th class="text-end">Reorder level</th>
                         <th>Offer</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -98,20 +79,14 @@
                     {
                         <tr class="@(o.IsActive ? "" : "text-muted")">
                             <td>
-                                <a asp-controller="Suppliers"
-                                   asp-action="Details"
-                                   asp-route-id="@o.SupplierId"
-                                   class="fw-semibold text-decoration-none">@o.SupplierName</a>
+                                <span class="fw-semibold">@o.SupplierName</span>
                                 @if (!o.SupplierIsActive) { <div class="small text-danger">Supplier inactive</div> }
                             </td>
                             <td class="text-end">@o.SupplierPrice.ToString("N2")</td>
                             <td class="text-end">
-                                <span class="@(o.IsLow ? "text-danger fw-semibold" : "")">@o.QuantityInStock</span>
-                                @if (o.IsLow) { <div class="small text-danger">Low</div> }
+                                @o.QuantityInStock
                             </td>
-                            <td class="text-end">@o.ReorderLevel</td>
                             <td>
-                                <partial name="_StatusBadge" model="@(o.IsActive ? "Active" : "Inactive")" />
                                 @if (o.IsPreferred) { <span class="badge border border-primary text-primary">Preferred</span> }
                             </td>
                             <td class="table-actions">
@@ -147,7 +122,7 @@
                                 }
                                 else
                                 {
-                                    <span class="small">Re-add the supplier below to reactivate</span>
+                                    <span class="small">Use + to reactivate</span>
                                 }
                             </td>
                         </tr>
@@ -158,18 +133,21 @@
     }
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-header">Add or re-activate a supplier</div>
-            <div class="card-body">
+<div class="modal fade" id="addSupplierModal" tabindex="-1" aria-labelledby="addSupplierTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addSupplierTitle">Add or reactivate a supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
                 @if (!Model.AvailableSuppliers.Any())
                 {
                     <p class="text-muted mb-0">Every active supplier already offers this product. <a asp-controller="Suppliers" asp-action="Create">Create a supplier</a> to add another.</p>
                 }
                 else
                 {
-                    <form asp-action="AddSupplier" asp-route-id="@p.ProductId" method="post" novalidate>
+                    <form asp-action="AddSupplier" asp-route-id="@p.ProductId" method="post" novalidate id="addSupplierForm">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
                         @if (ViewData.ModelState.TryGetValue("AddOffer", out var addEntry) && addEntry.Errors.Count > 0)
                         {
@@ -193,71 +171,30 @@
                                    class="form-control" />
                             <span asp-validation-for="AddOffer.SupplierPrice" class="field-validation-error"></span>
                         </div>
-                        <div class="mb-3">
-                            <label asp-for="AddOffer.ReorderLevel" class="form-label"></label>
-                            <input asp-for="AddOffer.ReorderLevel" type="number" min="0" class="form-control" />
-                            <span asp-validation-for="AddOffer.ReorderLevel" class="field-validation-error"></span>
-                        </div>
                         <div class="form-check mb-3">
                             <input asp-for="AddOffer.IsPreferred" class="form-check-input" />
                             <label asp-for="AddOffer.IsPreferred" class="form-check-label"></label>
                         </div>
-                        <button type="submit" class="btn btn-primary">Add supplier</button>
                     </form>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Discard</button>
+                @if (Model.AvailableSuppliers.Any())
+                {
+                    <button type="submit" form="addSupplierForm" class="btn btn-primary">Add supplier</button>
                 }
             </div>
         </div>
     </div>
-    <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between">
-                <span>Recent stock movements</span>
-                <a asp-controller="Stock"
-                   asp-action="Transactions"
-                   asp-route-productId="@p.ProductId"
-                   class="small">View all</a>
-            </div>
-            @if (!Model.RecentTransactions.Any())
-            {
-                <partial name="_EmptyState"
-                         model="@(new EmptyStateModel("No stock movements yet", "Stock goes up when a purchase order is marked Fulfilled, and down when a manager approves a purchase request."))" />
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Supplier</th>
-                                <th class="text-end">Qty</th>
-                                <th class="text-end">Total before</th>
-                                <th class="text-end">Total after</th>
-                                <th>By</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var t in Model.RecentTransactions)
-                            {
-                                <tr>
-                                    <td>@t.TransactionDate.ToString("d MMM yyyy HH:mm")</td>
-                                    <td>
-                                        <partial name="_StatusBadge"
-                                                 model="t.TransactionType" /></td>
-                                    <td>@(t.SupplierName ?? "—")</td>
-                                    <td class="text-end">@t.Quantity</td>
-                                    <td class="text-end">@t.PreviousQuantity</td>
-                                    <td class="text-end">@t.NewQuantity</td>
-                                    <td>@t.PerformedByName</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
-    </div>
 </div>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@if (!ViewData.ModelState.IsValid)
+{
+    @* The form was sent with errors: open it again so they can be fixed. *@
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('addSupplierModal')).show();
+        });
+    </script>
+}

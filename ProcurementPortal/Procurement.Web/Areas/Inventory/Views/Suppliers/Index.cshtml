@@ -52,7 +52,6 @@
                         <th>Supplier</th>
                         <th>Contact</th>
                         <th>Phone</th>
-                        <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -67,7 +66,6 @@
                             </td>
                             <td>@(s.ContactPerson ?? "–")<div class="small text-muted">@s.Email</div></td>
                             <td>@(s.Phone ?? "–")</td>
-                            <td><partial name="_StatusBadge" model="@(s.IsActive ? "Active" : "Inactive")" /></td>
                             <td class="table-actions">
                                 <a asp-action="Edit"
                                    asp-route-id="@s.SupplierId"

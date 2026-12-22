@@ -17,10 +17,6 @@ public static class ProductDto
 
         // At most one preferred supplier per product.
         public bool IsPreferred { get; set; }
-
-        // This offer is low (reorder list, suggestions) when its own stock is below this level.
-        [Range(0, int.MaxValue)]
-        public int ReorderLevel { get; set; } = 10;
     }
 
     // ---- InventoryAdmin creating a product with its supplier offers.
@@ -37,8 +33,7 @@ public static class ProductDto
         [Required]
         public int CategoryId { get; set; }
 
-        // Product-wide reorder level (Products.ReorderLevel): the product is low when its total stock is below it.
-        // Each supplier offer also has its own reorder level (SupplierOffer.ReorderLevel).
+        // The product's reorder level: the product is low when its total stock (all suppliers) is below it.
         [Range(0, int.MaxValue)]
         public int ReorderLevel { get; set; } = 10;
 
@@ -63,14 +58,11 @@ public static class ProductDto
         public int? ReorderLevel { get; set; }
     }
 
-    // ---- Price and reorder level of one supplier offer (both stored on ProductSuppliers).
-    public class PriceAndReorder
+    // ---- The price of one supplier offer (ProductSuppliers.SupplierPrice).
+    public class OfferPrice
     {
         [Range(0.01, 99999999.99)]
         public decimal SupplierPrice { get; set; }
-
-        [Range(0, int.MaxValue)]
-        public int ReorderLevel { get; set; }
     }
 
     // ---- Product list row (InventoryAdmin).
@@ -105,10 +97,8 @@ public static class ProductDto
         public bool IsPreferred { get; set; }
         public bool IsActive { get; set; }
 
-        // Stock bought from this supplier and the offer's own reorder level.
+        // Stock bought from this supplier (part of the product's total).
         public int QuantityInStock { get; set; }
-        public int ReorderLevel { get; set; }
-        public bool IsLow => IsActive && QuantityInStock < ReorderLevel;
     }
 
     // ---- One orderable offer in the employee catalog. Never contains the stock quantity.

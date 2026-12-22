@@ -1,6 +1,8 @@
 ﻿@{
     var signedIn = User.Identity?.IsAuthenticated == true;
     var mustChange = signedIn && User.MustChangePassword();
+    var fullName = signedIn ? User.GetFullName() : "";
+    var initial = string.IsNullOrWhiteSpace(fullName) ? "?" : fullName.Trim()[0].ToString().ToUpperInvariant();
     var area = ViewContext.RouteData.Values["area"] as string ?? "";
     var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
     string Active(string a, params string[] controllers) =>
@@ -37,12 +39,6 @@
                                    asp-area="Admin"
                                    asp-controller="Users"
                                    asp-action="Index">Users</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @Active("Admin", "PurchaseRequests")"
-                                   asp-area="Admin"
-                                   asp-controller="PurchaseRequests"
-                                   asp-action="Index">Purchase requests</a>
                             </li>
                         }
 
@@ -94,34 +90,13 @@
                                            asp-controller="PurchaseOrders"
                                            asp-action="Create">New order</a>
                                     </li>
-                                    <li>
-                                        <a class="dropdown-item"
-                                           asp-area="Inventory"
-                                           asp-controller="PurchaseOrders"
-                                           asp-action="Suggestions">Reorder suggestions</a>
-                                    </li>
                                 </ul>
                             </li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle @Active("Inventory", "Stock")"
-                                   href="#"
-                                   role="button"
-                                   data-bs-toggle="dropdown"
-                                   aria-expanded="false">Stock</a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item"
-                                           asp-area="Inventory"
-                                           asp-controller="Stock"
-                                           asp-action="Transactions">Transaction history</a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item"
-                                           asp-area="Inventory"
-                                           asp-controller="Stock"
-                                           asp-action="Reorder">Low stock</a>
-                                    </li>
-                                </ul>
+                            <li class="nav-item">
+                                <a class="nav-link @Active("Inventory", "Stock")"
+                                   asp-area="Inventory"
+                                   asp-controller="Stock"
+                                   asp-action="Transactions">Transaction history</a>
                             </li>
                         }
 
@@ -158,24 +133,57 @@
                         }
                     }
                 </ul>
-                <ul class="navbar-nav">
+                <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                    @if (!mustChange && User.IsInRole(AppRoles.InventoryAdmin))
+                    {
+                        var cartCount = Procurement.Web.Areas.Inventory.Models.PurchaseCart.Count(Context.Session);
+                        <li class="nav-item">
+                            <a class="nav-link cart-link"
+                               asp-area="Inventory" asp-controller="PurchaseOrders" asp-action="Cart"
+                               title="Cart" aria-label="Cart, @cartCount @(cartCount == 1 ? "item" : "items")">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                    <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l1.313 7h8.17l1.313-7H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
+                                </svg>
+                                @if (cartCount > 0)
+                                {
+                                    <span class="cart-count">@cartCount</span>
+                                }
+                            </a>
+                        </li>
+                    }
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle"
+                        <a class="nav-link p-0 ms-lg-2"
                            href="#"
                            role="button"
                            data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            <span class="user-name">@User.GetFullName()</span>
-                            <span class="user-role">(@AppRoles.Label(User.GetRole()))</span>
+                           aria-expanded="false"
+                           aria-label="Account menu for @fullName"
+                           title="@fullName">
+                            <span class="avatar">@initial</span>
                         </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
+                        <ul class="dropdown-menu dropdown-menu-end user-menu">
+                            <li class="px-3 py-2 d-flex align-items-center gap-2">
+                                <span class="avatar" aria-hidden="true">@initial</span>
+                                <div class="lh-sm">
+                                    <div class="fw-semibold">@fullName</div>
+                                    <div class="small text-muted">@User.Identity?.Name</div>
+                                    <div class="small text-muted">@AppRoles.Label(User.GetRole())</div>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider" /></li>
                             @if (!mustChange)
                             {
                                 <li>
                                     <a class="dropdown-item"
                                        asp-area="Identity"
                                        asp-controller="Account"
-                                       asp-action="Profile">My profile</a>
+                                       asp-action="Profile">View profile</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="EditProfile">Update profile</a>
                                 </li>
                             }
                             <li>

@@ -58,7 +58,7 @@ public class SuppliersController : ApiControllerBase
     }
 
     /// <summary>Deactivates a supplier.</summary>
-    [HttpPost("{id:int}/deactivate")]
+    [HttpPatch("{id:int}/deactivate")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id)
     {
@@ -66,7 +66,7 @@ public class SuppliersController : ApiControllerBase
     }
 
     /// <summary>Reactivates a supplier.</summary>
-    [HttpPost("{id:int}/reactivate")]
+    [HttpPatch("{id:int}/reactivate")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reactivate(int id)
     {

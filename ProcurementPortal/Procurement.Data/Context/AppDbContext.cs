@@ -236,12 +236,10 @@ public class AppDbContext : DbContext
             entity.Property(ps => ps.IsActive).HasDefaultValue(true).HasSentinel(true);
             entity.Property(ps => ps.CreatedAt).HasDefaultValueSql("GETDATE()");
             entity.Property(ps => ps.QuantityInStock).HasDefaultValue(0);
-            entity.Property(ps => ps.ReorderLevel).HasDefaultValue(10).HasSentinel(10);
 
             entity.ToTable("ProductSuppliers", t =>
             {
                 t.HasCheckConstraint("CK_ProductSuppliers_QuantityInStock", "[QuantityInStock] >= 0");
-                t.HasCheckConstraint("CK_ProductSuppliers_ReorderLevel", "[ReorderLevel] >= 0");
             });
 
             entity.HasOne(ps => ps.Product)

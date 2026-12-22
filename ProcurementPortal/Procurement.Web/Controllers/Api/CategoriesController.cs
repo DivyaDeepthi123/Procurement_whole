@@ -58,14 +58,14 @@ public class CategoriesController : ApiControllerBase
     }
 
     /// <summary>Soft-deletes a category: its products keep it, but it can't be chosen for products.</summary>
-    [HttpPost("{id:int}/deactivate")]
+    [HttpPatch("{id:int}/deactivate")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id)
     {
         return this.ToActionResult(await _categories.DeactivateCategoryAsync(ActorId, id));
     }
 
-    [HttpPost("{id:int}/reactivate")]
+    [HttpPatch("{id:int}/reactivate")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reactivate(int id)
     {

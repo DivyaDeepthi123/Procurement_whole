@@ -20,10 +20,6 @@
     <footer class="border-top bg-white py-3 mt-auto">
         <div class="container small text-muted d-flex justify-content-between flex-wrap gap-2">
             <span>&copy; @DateTime.Now.Year Smart Procurement &amp; Inventory Portal</span>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <span>Signed in as <strong>@User.Identity.Name</strong> · @AppRoles.Label(User.GetRole())</span>
-            }
         </div>
     </footer>
 

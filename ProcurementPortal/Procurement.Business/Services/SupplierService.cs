@@ -187,7 +187,6 @@ public class SupplierService : ISupplierService
                 IsPreferred = ps.IsPreferred,
                 IsActive = ps.IsActive,
                 QuantityInStock = ps.QuantityInStock,
-                ReorderLevel = ps.ReorderLevel,
             })
             .ToList();
         return details;

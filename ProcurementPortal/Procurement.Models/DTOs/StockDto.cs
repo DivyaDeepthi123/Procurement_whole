@@ -3,7 +3,7 @@ namespace Procurement.Models.DTOs;
 // All data passed in and out of IStockService.
 public static class StockDto
 {
-    // ---- A supplier offer whose own stock is below its own reorder level.
+    // ---- A product whose total stock is below its reorder level, with the supplier to order from.
     public class ReorderItem
     {
         public int ProductSupplierId { get; set; }
@@ -15,7 +15,8 @@ public static class StockDto
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
 
-        // Offer-level values (ProductSuppliers.QuantityInStock / ReorderLevel).
+        // The product's total stock and the product's own reorder level (low stock is decided per product).
+        // The supplier fields are the product's preferred (or cheapest) supplier, to order from.
         public int AvailableQuantity { get; set; }
         public int ReorderLevel { get; set; }
 

@@ -1,73 +1,39 @@
-@using Procurement.Web.Areas.Identity.Models
-@model ProfileViewModel
+@model UserDto.Response
 @{
     ViewData["Title"] = "My profile";
-    var u = Model.User;
+    var u = Model;
 }
 
 <div class="page-header">
-    <div>
-        <h1>My profile</h1>
-        <p class="subtitle">Your account details</p>
-    </div>
-    <a asp-action="ChangePassword" class="btn btn-outline-primary">Change password</a>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-header">Account</div>
-            <div class="card-body">
-                <dl class="details mb-0">
-                    <dt>Username</dt><dd><code>@u.Username</code></dd>
-                    <dt>Role</dt><dd>@AppRoles.Label(u.RoleName)</dd>
-                    @if (u.ManagerName is not null)
-                    {
-                        <dt>Reports to</dt><dd>@u.ManagerName</dd>
-                    }
-                    <dt>Status</dt>
-                    <dd>
-                        <partial name="_StatusBadge" model="@(u.IsActive ? "Active" : "Inactive")" />
-                    </dd>
-                    <dt>Member since</dt><dd>@u.CreatedAt.ToString("d MMM yyyy")</dd>
-                    @if (u.UpdatedAt is not null)
-                    {
-                        <dt>Last updated</dt><dd>@u.UpdatedAt.Value.ToString("d MMM yyyy, HH:mm")</dd>
-                    }
-                </dl>
-            </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="avatar avatar-lg" aria-hidden="true">@u.FullName.Trim().FirstOrDefault().ToString().ToUpperInvariant()</span>
+        <div>
+            <h1>@u.FullName</h1>
+            <p class="subtitle">@AppRoles.Label(u.RoleName)</p>
         </div>
     </div>
-    <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-header">Personal details</div>
-            <div class="card-body">
-                <form asp-action="Profile" method="post" novalidate>
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
-                    <div class="row g-3">
-                        <div class="col-sm-6">
-                            <label asp-for="Edit.FirstName" class="form-label"></label>
-                            <input asp-for="Edit.FirstName" class="form-control" />
-                            <span asp-validation-for="Edit.FirstName" class="field-validation-error"></span>
-                        </div>
-                        <div class="col-sm-6">
-                            <label asp-for="Edit.LastName" class="form-label"></label>
-                            <input asp-for="Edit.LastName" class="form-control" />
-                            <span asp-validation-for="Edit.LastName" class="field-validation-error"></span>
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Edit.Email" class="form-label"></label>
-                            <input asp-for="Edit.Email" class="form-control" />
-                            <span asp-validation-for="Edit.Email" class="field-validation-error"></span>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary mt-4">Save changes</button>
-                </form>
-            </div>
-        </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ChangePassword" class="btn btn-outline-primary">Change password</a>
+        <a asp-action="EditProfile" class="btn btn-primary">Update</a>
     </div>
 </div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+<div class="card">
+    <div class="card-header">Account details</div>
+    <div class="card-body">
+        <dl class="row details mb-0">
+            <dt class="col-sm-3">First name</dt><dd class="col-sm-9">@u.FirstName</dd>
+            <dt class="col-sm-3">Last name</dt><dd class="col-sm-9">@u.LastName</dd>
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@u.Email</dd>
+            <dt class="col-sm-3">Username</dt><dd class="col-sm-9"><code>@u.Username</code></dd>
+            <dt class="col-sm-3">Role</dt><dd class="col-sm-9">@AppRoles.Label(u.RoleName)</dd>
+            @if (u.ManagerName is not null)
+            {
+                <dt class="col-sm-3">Reports to</dt><dd class="col-sm-9">@u.ManagerName</dd>
+            }
+            <dt class="col-sm-3">Member since</dt><dd class="col-sm-9">@u.CreatedAt.ToString("d MMM yyyy")</dd>
+            <dt class="col-sm-3">Last updated</dt>
+            <dd class="col-sm-9">@(u.UpdatedAt?.ToString("d MMM yyyy, HH:mm") ?? "–")</dd>
+        </dl>
+    </div>
+</div>

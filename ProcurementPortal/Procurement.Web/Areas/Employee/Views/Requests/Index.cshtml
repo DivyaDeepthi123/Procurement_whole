@@ -25,7 +25,7 @@
     <div class="col-md-3">
         <label class="form-label small mb-1" for="status">Status</label>
         <select id="status" name="status" class="form-select">
-            <option value="">All statuses</option>
+            <option value="">All</option>
             @foreach (var s in statuses) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
         </select>
     </div>

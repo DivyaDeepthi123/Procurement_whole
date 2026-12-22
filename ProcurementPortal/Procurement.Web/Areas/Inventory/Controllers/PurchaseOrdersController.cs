@@ -18,11 +18,13 @@ public class PurchaseOrdersController : PortalController
 {
     private readonly IPurchaseOrderService _orders;
     private readonly ISupplierService _suppliers;
+    private readonly IProductService _products;
 
-    public PurchaseOrdersController(IPurchaseOrderService orders, ISupplierService suppliers)
+    public PurchaseOrdersController(IPurchaseOrderService orders, ISupplierService suppliers, IProductService products)
     {
         _orders = orders;
         _suppliers = suppliers;
+        _products = products;
     }
 
     [HttpGet]
@@ -88,29 +90,38 @@ public class PurchaseOrdersController : PortalController
 
     // ---------------------------------------------------------------- Create
 
-    // Without supplierId: choose the supplier. With it: quantities for the supplier's products.
-    // fromSuggestions: start with the reorder suggestion quantities.
+    // Without supplierId (New order): every active product, each with "Add to cart"; orders are placed from the cart.
+    //   search: product name or SKU. stock = "low": only products whose total stock is below their reorder level.
+    // With supplierId (New purchase order on a supplier's page): quantities for that supplier's products.
     [HttpGet]
-    public async Task<IActionResult> Create(int? supplierId, bool fromSuggestions = false)
+    public async Task<IActionResult> Create(int? supplierId, string? search, string? stock)
     {
-        var model = new PurchaseOrderFormViewModel { SupplierId = supplierId };
         if (supplierId is null)
         {
-            model.SupplierChoices = (await _suppliers.GetSuppliersAsync(ActorId, isActive: true))
-                .OrderBy(s => s.SupplierName)
-                .ToList();
-            return View("Form", model);
+            var onlyLow = stock == "low";
+            IEnumerable<PurchaseOrderDto.ReorderProduct> products = await _orders.GetReorderProductsAsync(
+                ActorId,
+                onlyLow
+            );
+            var term = search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+                products = products.Where(p =>
+                    p.ProductName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || p.SKU.Contains(term, StringComparison.OrdinalIgnoreCase)
+                );
+            return View(
+                "Products",
+                new OrderProductsViewModel
+                {
+                    Products = products.ToList(),
+                    Search = term,
+                    Stock = onlyLow ? "low" : null,
+                }
+            );
         }
 
+        var model = new PurchaseOrderFormViewModel { SupplierId = supplierId };
         await FillLinesAsync(model, existing: null);
-        if (fromSuggestions)
-        {
-            var suggestion = (await _orders.GetReorderSuggestionsAsync(ActorId)).FirstOrDefault(s =>
-                s.SupplierId == supplierId
-            );
-            foreach (var line in model.Lines)
-                line.Quantity = suggestion?.Items.FirstOrDefault(i => i.ProductId == line.ProductId)?.SuggestedQuantity;
-        }
         return View("Form", model);
     }
 
@@ -207,12 +218,148 @@ public class PurchaseOrdersController : PortalController
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // ---------------------------------------------------------------- Reorder suggestions
+    // Old Low stock address: now New order with the "Below reorder level" filter.
+    [HttpGet]
+    public IActionResult Suggestions() => RedirectToAction(nameof(Create), new { stock = "low" });
+
+    // ---------------------------------------------------------------- Cart (session only)
+
+    // "Add to cart" pop-up on the New order page: one product from the chosen supplier.
+    // Goes back to New order with the same search and stock filter.
+    [HttpPost]
+    public async Task<IActionResult> AddToCart(
+        int productId,
+        int? productSupplierId,
+        int? quantity,
+        string? search = null,
+        string? stock = null
+    )
+    {
+        IActionResult Back() =>
+            RedirectToAction(
+                nameof(Create),
+                new
+                {
+                    search = string.IsNullOrWhiteSpace(search) ? null : search,
+                    stock = string.IsNullOrEmpty(stock) ? null : stock,
+                }
+            );
+
+        if (productSupplierId is null || quantity is null or < 1)
+        {
+            Error("Choose a supplier and a quantity of at least 1.");
+            return Back();
+        }
+
+        var product = await _products.GetProductByIdAsync(ActorId, productId);
+        var offer = product.Suppliers.FirstOrDefault(o => o.ProductSupplierId == productSupplierId);
+        if (offer is null || !offer.IsActive || !offer.SupplierIsActive || !product.IsActive)
+        {
+            Error("This supplier can no longer supply this product. Choose another supplier.");
+            return Back();
+        }
+
+        PurchaseCart.Add(
+            HttpContext.Session,
+            new CartLine
+            {
+                ProductSupplierId = offer.ProductSupplierId,
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                SKU = product.SKU,
+                SupplierId = offer.SupplierId,
+                SupplierName = offer.SupplierName,
+                UnitPrice = offer.SupplierPrice,
+                Quantity = quantity.Value,
+            }
+        );
+        return Back();
+    }
 
     [HttpGet]
-    public async Task<IActionResult> Suggestions()
+    public IActionResult Cart()
     {
-        return View(await _orders.GetReorderSuggestionsAsync(ActorId));
+        return View(new CartViewModel { Lines = PurchaseCart.Get(HttpContext.Session) });
+    }
+
+    // One cart line's quantity. The cart page posts it on its own when a quantity is changed.
+    [HttpPost]
+    public IActionResult UpdateCartLine(int productSupplierId, int? quantity)
+    {
+        if (quantity is null or < 1)
+        {
+            Error("Quantities must be at least 1. Use Remove to take an item out of the cart.");
+            return RedirectToAction(nameof(Cart));
+        }
+        var cart = PurchaseCart.Get(HttpContext.Session);
+        var line = cart.FirstOrDefault(l => l.ProductSupplierId == productSupplierId);
+        if (line is not null)
+        {
+            line.Quantity = quantity.Value;
+            PurchaseCart.Save(HttpContext.Session, cart);
+        }
+        return RedirectToAction(nameof(Cart));
+    }
+
+    [HttpPost]
+    public IActionResult RemoveFromCart(int productSupplierId)
+    {
+        var cart = PurchaseCart.Get(HttpContext.Session);
+        cart.RemoveAll(l => l.ProductSupplierId == productSupplierId);
+        PurchaseCart.Save(HttpContext.Session, cart);
+        return RedirectToAction(nameof(Cart));
+    }
+
+    [HttpPost]
+    public IActionResult EmptyCart()
+    {
+        PurchaseCart.Save(HttpContext.Session, new());
+        return RedirectToAction(nameof(Cart));
+    }
+
+    // One purchase order per supplier in the cart. Orders that are placed leave the cart; a supplier whose
+    // order is refused stays in the cart with the reason shown, so it can be fixed and placed again.
+    [HttpPost]
+    public async Task<IActionResult> PlaceOrders()
+    {
+        var cart = PurchaseCart.Get(HttpContext.Session);
+        if (cart.Count == 0)
+            return RedirectToAction(nameof(Cart));
+
+        var placed = new List<int>();
+        var errors = new List<string>();
+        foreach (var group in cart.GroupBy(l => l.SupplierId).ToList())
+        {
+            var result = await _orders.CreatePurchaseOrderAsync(
+                ActorId,
+                new PurchaseOrderDto.Create
+                {
+                    SupplierId = group.Key,
+                    // The same product from the same supplier is one line (the cart already merges them).
+                    Items = group
+                        .GroupBy(l => l.ProductId)
+                        .Select(g => new PurchaseOrderDto.ItemInput { ProductId = g.Key, QuantityOrdered = g.Sum(l => l.Quantity) })
+                        .ToList(),
+                }
+            );
+            if (result.Success)
+            {
+                placed.Add(result.Data);
+                cart.RemoveAll(l => l.SupplierId == group.Key);
+            }
+            else
+                errors.Add($"{group.First().SupplierName}: {result.Message}");
+        }
+        PurchaseCart.Save(HttpContext.Session, cart);
+
+        if (errors.Count > 0)
+        {
+            Error(string.Join(" ", errors));
+            return RedirectToAction(nameof(Cart));
+        }
+        return placed.Count == 1
+            ? RedirectToAction(nameof(Details), new { id = placed[0] })
+            : RedirectToAction(nameof(Index));
     }
 
     // ---------------------------------------------------------------- Helpers
@@ -259,7 +406,6 @@ public class PurchaseOrdersController : PortalController
                     LockedPrice = true,
                     QuantityReceived = item.QuantityReceived,
                     AvailableQuantity = p?.QuantityInStock ?? 0,
-                    ReorderLevel = p?.ReorderLevel ?? 0,
                     Quantity = item.QuantityOrdered,
                 }
             );
@@ -280,7 +426,6 @@ public class PurchaseOrdersController : PortalController
                     Price = offer.SupplierPrice,
                     IsPreferred = offer.IsPreferred,
                     AvailableQuantity = offer.QuantityInStock,
-                    ReorderLevel = offer.ReorderLevel,
                 }
             );
         }

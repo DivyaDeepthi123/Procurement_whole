@@ -28,8 +28,12 @@ public interface IProductSupplierRepository : IRepository<ProductSupplier>
     Task<List<ProductSupplier>> GetPreferredOffersToClearAsync(int productId, int exceptSupplierId);
 
     // Read-only. Active offers (active product and supplier) whose QuantityInStock is below their own
-    // ReorderLevel, with Product (and Category) and Supplier. Lowest stock first.
+    // ReorderLevel, with Product (and Category) and Supplier.
+    // Active offers of products whose total stock is below the product's reorder level.
     Task<List<ProductSupplier>> GetLowStockOffersAsync();
+
+    // Every active offer of an active product from an active supplier (the New order product list).
+    Task<List<ProductSupplier>> GetOrderableOffersAsync();
 
     // Takes quantity out of ONE offer's stock only if at least that much of it is in stock, as one SQL
     // statement. Returns the offer's stock left afterwards, or null (nothing changed) if there wasn't enough.

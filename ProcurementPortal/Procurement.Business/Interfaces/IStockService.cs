@@ -8,7 +8,7 @@ namespace Procurement.Business.Interfaces;
 // approved (StockOut), never directly. Stock is kept per supplier offer; Products.AvailableQuantity is the total.
 public interface IStockService
 {
-    // Active offers (active product and supplier) whose own stock is below their own reorder level.
+    // Active products whose total stock is below the product reorder level, with one supplier to order from.
     Task<List<StockDto.ReorderItem>> GetReorderListAsync(int actorId);
 
     // Newest first. from / to are dates (to includes that whole day). productId null = all products.

@@ -27,9 +27,6 @@ public class ProductSupplier
     // product's offers; both are changed together by every stock movement.
     public int QuantityInStock { get; set; } = 0;
 
-    // This offer is "low" (shown in the reorder list and suggestions) when QuantityInStock is below it.
-    public int ReorderLevel { get; set; } = 10;
-
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }

@@ -139,7 +139,6 @@ public class ProductFormViewModel : IValidatableObject
 public class ProductDetailsViewModel
 {
     public ProductDto.Details Product { get; set; } = null!;
-    public List<StockDto.TransactionItem> RecentTransactions { get; set; } = new();
     public AddOfferViewModel AddOffer { get; set; } = new();
     public List<SupplierDto.ListItem> AvailableSuppliers { get; set; } = new();
 }
@@ -157,11 +156,6 @@ public class AddOfferViewModel
 
     [Display(Name = "Make this the preferred supplier")]
     public bool IsPreferred { get; set; }
-
-    [Required(ErrorMessage = "Enter a reorder level.")]
-    [Range(0, 1000000, ErrorMessage = "Reorder level must be 0 or more.")]
-    [Display(Name = "Reorder level (this supplier)")]
-    public int? ReorderLevel { get; set; } = 10;
 }
 
 public class EditOfferViewModel
@@ -177,11 +171,6 @@ public class EditOfferViewModel
     [Range(0.01, 99999999.99, ErrorMessage = "Price must be greater than 0.")]
     [Display(Name = "Price per unit")]
     public decimal? SupplierPrice { get; set; }
-
-    [Required(ErrorMessage = "Enter a reorder level.")]
-    [Range(0, 1000000, ErrorMessage = "Reorder level must be 0 or more.")]
-    [Display(Name = "Reorder level (this supplier)")]
-    public int? ReorderLevel { get; set; }
 }
 
 // ==================================================================== Purchase orders
@@ -222,7 +211,6 @@ public class OrderLineInput
     public decimal Price { get; set; }
     public bool IsPreferred { get; set; }
     public int AvailableQuantity { get; set; }
-    public int ReorderLevel { get; set; }
     public int QuantityReceived { get; set; }
     public bool LockedPrice { get; set; }
 }
@@ -238,9 +226,17 @@ public class PurchaseOrderFormViewModel
     public string SupplierName { get; set; } = string.Empty;
 
     public List<OrderLineInput> Lines { get; set; } = new();
+}
 
-    // Step 1 of create: the active suppliers to choose from.
-    public List<SupplierDto.ListItem> SupplierChoices { get; set; } = new();
+// New order: the product list with "Add to cart".
+public class OrderProductsViewModel
+{
+    public List<PurchaseOrderDto.ReorderProduct> Products { get; set; } = new();
+
+    // New order filters: product name or SKU, and "low" = only products below their reorder level.
+    public string? Search { get; set; }
+    public string? Stock { get; set; }
+    public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || !string.IsNullOrEmpty(Stock);
 }
 
 // ==================================================================== Stock
@@ -266,12 +262,6 @@ public class TransactionListViewModel
         || ProductId.HasValue
         || !string.IsNullOrEmpty(Type)
         || !string.IsNullOrWhiteSpace(Search);
-}
-
-public class ReorderListViewModel
-{
-    public PagedList<StockDto.ReorderItem> Items { get; set; } = null!;
-    public PagerModel Pager { get; set; } = null!;
 }
 
 // Model of the _OfferLine partial (product create form). Index is the row number, or "__i__" in the template.

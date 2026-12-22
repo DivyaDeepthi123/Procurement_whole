@@ -51,7 +51,7 @@
                         <input asp-for="ReorderLevel" type="number" min="0" class="form-control" />
                         <div class="form-text">@(Model.IsEdit
                             ? "The product shows as low stock when its total stock is below this quantity."
-                            : "The product shows as low stock below this quantity. Each supplier below starts with it as its own reorder level.")</div>
+                            : "The product shows as low stock when its total stock is below this quantity.")</div>
                         <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
                     </div>
                 </div>
@@ -106,7 +106,7 @@
                 <button type="submit"
                         class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Create product")</button>
                 <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.ProductId }) : Url.Action("Index"))"
-                   class="btn btn-outline-secondary">Cancel</a>
+                   class="btn btn-outline-secondary">Discard</a>
             </div>
         </form>
     </div>

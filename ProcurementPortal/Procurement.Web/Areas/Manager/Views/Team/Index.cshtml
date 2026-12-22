@@ -51,7 +51,6 @@
                         <th>Name</th>
                         <th>Username</th>
                         <th>Email</th>
-                        <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -62,7 +61,6 @@
                             <td class="fw-semibold">@u.FullName</td>
                             <td><code>@u.Username</code></td>
                             <td>@u.Email</td>
-                            <td><partial name="_StatusBadge" model="@(u.IsActive ? "Active" : "Inactive")" /></td>
                             <td class="table-actions">
                                 <a asp-action="Edit"
                                    asp-route-id="@u.UserId"

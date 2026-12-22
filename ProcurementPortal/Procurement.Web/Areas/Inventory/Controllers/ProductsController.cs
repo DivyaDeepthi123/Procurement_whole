@@ -19,19 +19,16 @@ public class ProductsController : PortalController
     private readonly IProductService _products;
     private readonly ICategoryService _categories;
     private readonly ISupplierService _suppliers;
-    private readonly IStockService _stock;
 
     public ProductsController(
         IProductService products,
         ICategoryService categories,
-        ISupplierService suppliers,
-        IStockService stock
+        ISupplierService suppliers
     )
     {
         _products = products;
         _categories = categories;
         _suppliers = suppliers;
-        _stock = stock;
     }
 
     // ---------------------------------------------------------------- List and details
@@ -104,14 +101,12 @@ public class ProductsController : PortalController
                     SKU = model.SKU,
                     CategoryId = model.CategoryId ?? 0,
                     ReorderLevel = model.ReorderLevel ?? 0,
-                    // Each supplier starts with the product's reorder level as its own; change it per offer later.
                     Suppliers = model
                         .Suppliers.Select(s => new ProductDto.SupplierOffer
                         {
                             SupplierId = s.SupplierId ?? 0,
                             SupplierPrice = s.SupplierPrice ?? 0,
                             IsPreferred = s.IsPreferred,
-                            ReorderLevel = model.ReorderLevel ?? 0,
                         })
                         .ToList(),
                 }
@@ -204,7 +199,6 @@ public class ProductsController : PortalController
                 SupplierId = input.SupplierId ?? 0,
                 SupplierPrice = input.SupplierPrice ?? 0,
                 IsPreferred = input.IsPreferred,
-                ReorderLevel = input.ReorderLevel ?? 0,
             }
         );
         if (!result.Success && result.Error != ServiceErrors.NotFound)
@@ -230,7 +224,6 @@ public class ProductsController : PortalController
                 IsPreferred = offer.IsPreferred,
                 QuantityInStock = offer.QuantityInStock,
                 SupplierPrice = offer.SupplierPrice,
-                ReorderLevel = offer.ReorderLevel,
             }
         );
     }
@@ -248,14 +241,10 @@ public class ProductsController : PortalController
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await _products.UpdatePriceAndReorderLevelAsync(
+        var result = await _products.UpdateOfferPriceAsync(
             ActorId,
             offerId,
-            new ProductDto.PriceAndReorder
-            {
-                SupplierPrice = model.SupplierPrice ?? 0,
-                ReorderLevel = model.ReorderLevel ?? 0,
-            }
+            new ProductDto.OfferPrice { SupplierPrice = model.SupplierPrice ?? 0 }
         );
         if (!result.Success && result.Error != ServiceErrors.NotFound)
         {
@@ -301,7 +290,6 @@ public class ProductsController : PortalController
         var product = await _products.GetProductByIdAsync(ActorId, id);
         var activeOfferSuppliers = product.Suppliers.Where(s => s.IsActive).Select(s => s.SupplierId).ToHashSet();
         var suppliers = await _suppliers.GetSuppliersAsync(ActorId, isActive: true);
-        var transactions = await _stock.GetTransactionsAsync(ActorId, productId: id);
         return new ProductDetailsViewModel
         {
             Product = product,
@@ -310,7 +298,6 @@ public class ProductsController : PortalController
                 .Where(s => !activeOfferSuppliers.Contains(s.SupplierId))
                 .OrderBy(s => s.SupplierName)
                 .ToList(),
-            RecentTransactions = transactions.Take(10).ToList(),
         };
     }
 

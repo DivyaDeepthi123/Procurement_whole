@@ -17,6 +17,9 @@ namespace Procurement.Web.Areas.Admin.Controllers;
 public class UsersController : PortalController
 {
     private const string CreatedKey = "Admin.CreatedUser";
+    private const string ReassignFromKey = "Admin.ReassignFrom";
+    public const string AssignManagerKey = "AssignManager";
+    public const string ReassignTeamKey = "ReassignTeam";
     private readonly IUserService _users;
 
     public UsersController(IUserService users)
@@ -37,6 +40,7 @@ public class UsersController : PortalController
         };
         var result = await _users.GetUsersPageAsync(ActorId, new PageQuery(page), search, roleId, isActive);
         var paged = PagedList<UserDto.Response>.From(result);
+        await PrepareManagerPromptsAsync(Request.Path + Request.QueryString);
         return View(
             new UserListViewModel
             {
@@ -61,7 +65,9 @@ public class UsersController : PortalController
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        return View(await _users.GetUserByIdAsync(ActorId, id));
+        var user = await _users.GetUserByIdAsync(ActorId, id);
+        await PrepareManagerPromptsAsync(Url.Action(nameof(Details), new { id }));
+        return View(user);
     }
 
     // ---------------------------------------------------------------- Create
@@ -77,7 +83,6 @@ public class UsersController : PortalController
     [HttpPost]
     public async Task<IActionResult> Create(UserFormViewModel model)
     {
-        model.IsSystemAdmin = false;
         if (ModelState.IsValid)
         {
             UserDto.Created? created = null;
@@ -128,6 +133,9 @@ public class UsersController : PortalController
     public async Task<IActionResult> Edit(int id)
     {
         var user = await _users.GetUserByIdAsync(ActorId, id);
+        if (user.RoleName == AppRoles.SystemAdmin)
+            return ToMyProfile();
+
         var model = new UserFormViewModel
         {
             UserId = user.UserId,
@@ -136,7 +144,6 @@ public class UsersController : PortalController
             Email = user.Email,
             RoleId = user.RoleId,
             ManagerId = user.RoleName == AppRoles.Employee ? user.ManagerId : null,
-            IsSystemAdmin = user.RoleName == AppRoles.SystemAdmin,
             Username = user.Username,
         };
         await FillListsAsync(model);
@@ -147,20 +154,14 @@ public class UsersController : PortalController
     public async Task<IActionResult> Edit(int id, UserFormViewModel model)
     {
         var current = await _users.GetUserByIdAsync(ActorId, id);
+        if (current.RoleName == AppRoles.SystemAdmin)
+            return ToMyProfile();
+
         model.UserId = id;
         model.Username = current.Username;
-        model.IsSystemAdmin = current.RoleName == AppRoles.SystemAdmin;
-        if (model.IsSystemAdmin)
-        {
-            model.RoleId = current.RoleId; // the SystemAdmin's role can't change
-            ModelState.Remove(nameof(model.RoleId));
-        }
 
         if (ModelState.IsValid && await TryUserActionAsync(() => _users.UpdateUserAsync(ActorId, id, model.ToDto())))
-        {
-            Success($"{model.FirstName} {model.LastName} was updated.");
             return RedirectToAction(nameof(Details), new { id });
-        }
 
         await FillListsAsync(model);
         return View(model);
@@ -172,21 +173,98 @@ public class UsersController : PortalController
     public async Task<IActionResult> Deactivate(int id, string? returnUrl)
     {
         var user = await _users.GetUserByIdAsync(ActorId, id);
-        if (await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id)))
-            Success($"{user.FullName} was deactivated and can no longer sign in.");
+        // No success message for simple status changes: the Actions column shows the new state.
+        if (
+            await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id))
+            && user.RoleName == AppRoles.Manager
+            && (await ActiveEmployeesOfAsync(id)) > 0
+        )
+            TempData[ReassignFromKey] = id; // the next page asks to move the team
         return BackTo(returnUrl, id);
     }
 
     [HttpPost]
     public async Task<IActionResult> Reactivate(int id, string? returnUrl)
     {
-        var user = await _users.GetUserByIdAsync(ActorId, id);
-        if (await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id)))
-            Success($"{user.FullName} was reactivated.");
+        await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id));
+        return BackTo(returnUrl, id);
+    }
+
+    // ---------------------------------------------------------------- Reassign employees
+
+    // "Move all" in the pop-up shown after a manager is deactivated.
+    [HttpPost]
+    public async Task<IActionResult> ReassignTeam(int fromManagerId, int? toManagerId, string? returnUrl)
+    {
+        if (toManagerId is null)
+        {
+            Error("Choose the manager to move the employees to.");
+            TempData[ReassignFromKey] = fromManagerId; // ask again
+            return BackTo(returnUrl, fromManagerId);
+        }
+
+        var moved = 0;
+        if (await TryUserActionWithMessageAsync(async () => moved = await _users.ReassignTeamAsync(ActorId, fromManagerId, toManagerId.Value)))
+        {
+            var manager = await _users.GetUserByIdAsync(ActorId, toManagerId.Value);
+            Success($"{moved} {(moved == 1 ? "employee was" : "employees were")} moved to {manager.FullName}.");
+        }
+        return BackTo(returnUrl, fromManagerId);
+    }
+
+    // The "Assign manager" pop-up for one employee.
+    [HttpPost]
+    public async Task<IActionResult> AssignManager(int id, int? managerId, string? returnUrl)
+    {
+        if (managerId is null)
+        {
+            Error("Choose a manager.");
+            return BackTo(returnUrl, id);
+        }
+
+        await TryUserActionWithMessageAsync(() => _users.AssignManagerAsync(ActorId, id, managerId.Value));
         return BackTo(returnUrl, id);
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    // Data for the two pop-ups on the list and details pages.
+    private async Task PrepareManagerPromptsAsync(string? returnUrl)
+    {
+        var managers = (await _users.GetAllUsersAsync(ActorId, roleId: AppRoles.ManagerId, isActive: true))
+            .OrderBy(m => m.FullName)
+            .Select(m => new SelectListItem($"{m.FullName} ({m.Username})", m.UserId.ToString()))
+            .ToList();
+
+        ViewData[AssignManagerKey] = new AssignManagerViewModel { Managers = managers, ReturnUrl = returnUrl };
+
+        if (TempData[ReassignFromKey] is int fromId)
+        {
+            var from = await _users.GetUserByIdAsync(ActorId, fromId);
+            var count = await ActiveEmployeesOfAsync(fromId);
+            if (count > 0)
+                ViewData[ReassignTeamKey] = new ReassignTeamViewModel
+                {
+                    FromManagerId = fromId,
+                    FromManagerName = from.FullName,
+                    ActiveEmployeeCount = count,
+                    Managers = managers.Where(m => m.Value != fromId.ToString()).ToList(),
+                    ReturnUrl = returnUrl,
+                };
+        }
+    }
+
+    private async Task<int> ActiveEmployeesOfAsync(int managerId)
+    {
+        var employees = await _users.GetAllUsersAsync(ActorId, roleId: AppRoles.EmployeeId, isActive: true);
+        return employees.Count(e => e.ManagerId == managerId);
+    }
+
+    // The System Admin edits their own name and email on My profile, not here.
+    private IActionResult ToMyProfile()
+    {
+        return RedirectToAction("Profile", "Account", new { area = "Identity" });
+    }
 
     private IActionResult BackTo(string? returnUrl, int id)
     {

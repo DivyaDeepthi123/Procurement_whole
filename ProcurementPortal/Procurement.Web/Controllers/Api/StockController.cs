@@ -25,7 +25,7 @@ public class StockController : ApiControllerBase
         _stock = stock;
     }
 
-    /// <summary>Active offers whose own stock is below their own reorder level.</summary>
+    /// <summary>Active products whose total stock is below their reorder level.</summary>
     [HttpGet("reorder-list")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetReorderList()

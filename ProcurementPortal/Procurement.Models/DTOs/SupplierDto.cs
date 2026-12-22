@@ -75,6 +75,5 @@ public static class SupplierDto
         public bool IsPreferred { get; set; }
         public bool IsActive { get; set; }
         public int QuantityInStock { get; set; }
-        public int ReorderLevel { get; set; }
     }
 }

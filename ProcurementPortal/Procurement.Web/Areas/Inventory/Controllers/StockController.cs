@@ -87,16 +87,6 @@ public class StockController : PortalController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Reorder(int page = 1)
-    {
-        var list = await _stock.GetReorderListAsync(ActorId);
-        var paged = new PagedList<StockDto.ReorderItem>(
-            list.OrderBy(i => i.AvailableQuantity - i.ReorderLevel)
-                .ThenBy(i => i.ProductName)
-                .ThenByDescending(i => i.IsPreferred),
-            page,
-            15
-        );
-        return View(new ReorderListViewModel { Items = paged, Pager = PagerModel.For(paged, nameof(Reorder)) });
-    }
+    // Old Low stock address: now New order with the "Below reorder level" filter.
+    public IActionResult Reorder() => RedirectToAction("Create", "PurchaseOrders", new { stock = "low" });
 }

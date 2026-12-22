@@ -76,7 +76,36 @@ public static class PurchaseOrderDto
         public List<SuggestionItem> Items { get; set; } = new();
     }
 
-    // ---- An offer of this supplier whose own stock is below its own reorder level.
+    // ---- Reorder suggestions page: one row per product whose total stock is below the product's reorder level.
+    public class ReorderProduct
+    {
+        public int ProductId { get; set; }
+        public string ProductName { get; set; } = string.Empty;
+        public string SKU { get; set; } = string.Empty;
+
+        // The product's total stock over all its suppliers, and the product's own reorder level.
+        public int AvailableQuantity { get; set; }
+        public int ReorderLevel { get; set; }
+        public bool IsLow => AvailableQuantity < ReorderLevel;
+
+        // Every active offer of the product (active supplier), preferred first: the suppliers it can be ordered from.
+        public List<ReorderOffer> Offers { get; set; } = new();
+    }
+
+    public class ReorderOffer
+    {
+        public int ProductSupplierId { get; set; }
+        public int SupplierId { get; set; }
+        public string SupplierName { get; set; } = string.Empty;
+        public decimal SupplierPrice { get; set; }
+        public bool IsPreferred { get; set; }
+        public int QuantityInStock { get; set; }
+
+        // For the product: (product reorder level x 2) - total stock, never below 1.
+        public int SuggestedQuantity { get; set; }
+    }
+
+    // ---- An offer of this supplier for a product whose total stock is below the product reorder level.
     public class SuggestionItem
     {
         public int ProductSupplierId { get; set; }
@@ -85,14 +114,14 @@ public static class PurchaseOrderDto
         public string SKU { get; set; } = string.Empty;
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
-        // Offer-level values (ProductSuppliers.QuantityInStock / ReorderLevel).
+        // Stock bought from this supplier, and the product's reorder level.
         public int AvailableQuantity { get; set; }
         public int ReorderLevel { get; set; }
 
         // The product's total stock over all its suppliers.
         public int ProductAvailableQuantity { get; set; }
 
-        // (ReorderLevel x 2) - AvailableQuantity, never below 1.
+        // For the product: (product reorder level x 2) - product total stock, never below 1.
         public int SuggestedQuantity { get; set; }
     }
 }

@@ -13,41 +13,30 @@
     </div>
     <div class="col-12">
         <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" />
+        <input asp-for="Email" class="form-control" placeholder="name@@techwave.com" />
+        <div class="form-text">Company address ending in @@techwave.com.</div>
         <span asp-validation-for="Email" class="field-validation-error"></span>
     </div>
 
-    @if (Model.IsSystemAdmin)
-    {
-        <input type="hidden" asp-for="RoleId" />
-        <div class="col-12">
-            <label class="form-label">Role</label>
-            <input class="form-control" value="System Admin" disabled />
-            <div class="form-text">The System Admin's role can't be changed.</div>
-        </div>
-    }
-    else
-    {
-        <div class="col-sm-6">
-            <label asp-for="RoleId" class="form-label"></label>
-            <select asp-for="RoleId" asp-items="Model.Roles" class="form-select" id="roleSelect">
-                <option value="">Choose a role…</option>
-            </select>
-            <span asp-validation-for="RoleId" class="field-validation-error"></span>
-        </div>
-        <div class="col-sm-6" id="managerField">
-            <label asp-for="ManagerId" class="form-label"></label>
-            <select asp-for="ManagerId" asp-items="Model.Managers" class="form-select">
-                <option value="">Choose a manager…</option>
-            </select>
-            <span asp-validation-for="ManagerId" class="field-validation-error"></span>
-            @if (!Model.Managers.Any())
-            {
-                <div class="form-text text-danger">There are no active managers yet. Create a manager first.</div>
-            }
-        </div>
-        <div class="col-12" id="managerNote">
-            <div class="form-text">Managers and inventory admins report to the System Admin automatically.</div>
-        </div>
-    }
+    <div class="col-sm-6">
+        <label asp-for="RoleId" class="form-label"></label>
+        <select asp-for="RoleId" asp-items="Model.Roles" class="form-select" id="roleSelect">
+            <option value="">Choose a role…</option>
+        </select>
+        <span asp-validation-for="RoleId" class="field-validation-error"></span>
+    </div>
+    <div class="col-sm-6" id="managerField">
+        <label asp-for="ManagerId" class="form-label"></label>
+        <select asp-for="ManagerId" asp-items="Model.Managers" class="form-select">
+            <option value="">Choose a manager…</option>
+        </select>
+        <span asp-validation-for="ManagerId" class="field-validation-error"></span>
+        @if (!Model.Managers.Any())
+        {
+            <div class="form-text text-danger">There are no active managers yet. Create a manager first.</div>
+        }
+    </div>
+    <div class="col-12" id="managerNote">
+        <div class="form-text">Managers and inventory admins report to the System Admin automatically.</div>
+    </div>
 </div>

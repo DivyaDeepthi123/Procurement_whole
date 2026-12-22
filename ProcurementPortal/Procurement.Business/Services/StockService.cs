@@ -24,9 +24,12 @@ public class StockService : IStockService
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
-        // Active offers (active product and supplier) whose own stock is below their own reorder level.
+        // One row per product whose total stock is below the product's reorder level, with its preferred
+        // supplier (or the cheapest active one) to order from.
         var offers = await _uow.ProductSuppliers.GetLowStockOffersAsync();
         return offers
+            .GroupBy(ps => ps.ProductId)
+            .Select(g => g.First()) // preferred first, then cheapest
             .Select(ps => new StockDto.ReorderItem
             {
                 ProductSupplierId = ps.ProductSupplierId,
@@ -37,10 +40,11 @@ public class StockService : IStockService
                 SupplierName = ps.Supplier.SupplierName,
                 SupplierPrice = ps.SupplierPrice,
                 IsPreferred = ps.IsPreferred,
-                AvailableQuantity = ps.QuantityInStock,
-                ReorderLevel = ps.ReorderLevel,
+                AvailableQuantity = ps.Product.AvailableQuantity,
+                ReorderLevel = ps.Product.ReorderLevel,
                 ProductAvailableQuantity = ps.Product.AvailableQuantity,
             })
+            .OrderBy(i => i.ProductName)
             .ToList();
     }
 

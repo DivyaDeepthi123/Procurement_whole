@@ -340,7 +340,7 @@ PUT https://localhost:7223/api/users/5
 ### 3.5 SystemAdmin or Manager – Deactivate user
 
 ```
-POST https://localhost:7223/api/users/5/deactivate
+PATCH https://localhost:7223/api/users/5/deactivate
 ```
 
 No body. A Manager can only deactivate their own employees.
@@ -360,7 +360,7 @@ No body. A Manager can only deactivate their own employees.
 ### 3.6 SystemAdmin or Manager – Reactivate user
 
 ```
-POST https://localhost:7223/api/users/5/reactivate
+PATCH https://localhost:7223/api/users/5/reactivate
 ```
 
 No body.
@@ -409,7 +409,7 @@ PUT https://localhost:7223/api/users/my-team/5
 
 ## 3a. Categories (InventoryAdmin)
 
-There is no delete: rows are never deleted, and the Categories table has no `IsActive` column to deactivate.
+There is no delete: rows are never deleted. A category is deactivated instead (see 3a.5).
 
 ### 3a.1 InventoryAdmin – Create category
 
@@ -496,6 +496,46 @@ If the name didn't change, the message is `"No changes were made to 'Office Supp
 
 - 404 `"Category 1 was not found."`
 - 409 `"Another category is already named '…'."`
+
+### 3a.5 InventoryAdmin – Deactivate category
+
+```
+PATCH https://localhost:7223/api/categories/1/deactivate
+```
+
+No body. Products already in the category keep it, but it can't be chosen for a product any more.
+
+**Response 200**
+
+```json
+{ "message": "Category 'Office Supplies' was deactivated. Its products keep it, but it can't be chosen for products any more.", "data": null }
+```
+
+If it is already inactive, the message is `"'Office Supplies' is already inactive."`.
+
+**Errors**
+
+- 404 `"Category 1 was not found."`
+
+### 3a.6 InventoryAdmin – Reactivate category
+
+```
+PATCH https://localhost:7223/api/categories/1/reactivate
+```
+
+No body.
+
+**Response 200**
+
+```json
+{ "message": "Category 'Office Supplies' was reactivated.", "data": null }
+```
+
+If it is already active, the message is `"'Office Supplies' is already active."`.
+
+**Errors**
+
+- 404 `"Category 1 was not found."`
 
 ---
 
@@ -625,7 +665,7 @@ If nothing changed, the message is `"No changes were made to 'ABC Traders'."`.
 ### 4.5 InventoryAdmin – Deactivate supplier
 
 ```
-POST https://localhost:7223/api/suppliers/1/deactivate
+PATCH https://localhost:7223/api/suppliers/1/deactivate
 ```
 
 No body.
@@ -639,7 +679,7 @@ No body.
 ### 4.6 InventoryAdmin – Reactivate supplier
 
 ```
-POST https://localhost:7223/api/suppliers/1/reactivate
+PATCH https://localhost:7223/api/suppliers/1/reactivate
 ```
 
 No body.
@@ -768,9 +808,12 @@ PUT https://localhost:7223/api/products/1
 {
   "productName": "Steel Pipe 2 inch (galvanised)",
   "sku": "SP-2IN-G",
-  "categoryId": 1
+  "categoryId": 1,
+  "reorderLevel": 15
 }
 ```
+
+`reorderLevel` is optional (left out = unchanged). The product is low when its total stock, over all its suppliers, is below it.
 
 **Response 200**
 
@@ -781,7 +824,7 @@ PUT https://localhost:7223/api/products/1
 ### 5.5 InventoryAdmin – Deactivate product
 
 ```
-POST https://localhost:7223/api/products/1/deactivate
+PATCH https://localhost:7223/api/products/1/deactivate
 ```
 
 No body.
@@ -795,7 +838,7 @@ No body.
 ### 5.6 InventoryAdmin – Reactivate product
 
 ```
-POST https://localhost:7223/api/products/1/reactivate
+PATCH https://localhost:7223/api/products/1/reactivate
 ```
 
 No body.
@@ -832,33 +875,32 @@ POST https://localhost:7223/api/products/1/suppliers
 
 - 409 `"This supplier already supplies this product. Update its price instead."`
 
-### 5.8 InventoryAdmin – Update offer price and reorder level
+### 5.8 InventoryAdmin – Update offer price
 
 ```
 PUT https://localhost:7223/api/products/offers/1
 ```
 
-`1` is the ProductSupplierId. The reorder level applies to the whole product, across all its suppliers.
+`1` is the ProductSupplierId. Only the price is changed here: the reorder level belongs to the product (see 5.4).
 
 **Request**
 
 ```json
 {
-  "supplierPrice": 125.00,
-  "reorderLevel": 15
+  "supplierPrice": 125.00
 }
 ```
 
 **Response 200**
 
 ```json
-{ "message": "Price and reorder level were updated for 'Steel Pipe 2 inch' from 'ABC Traders'.", "data": null }
+{ "message": "The price was updated for 'Steel Pipe 2 inch' from 'ABC Traders'.", "data": null }
 ```
 
 ### 5.9 InventoryAdmin – Deactivate supplier offer
 
 ```
-POST https://localhost:7223/api/products/offers/2/deactivate
+PATCH https://localhost:7223/api/products/offers/2/deactivate
 ```
 
 No body.

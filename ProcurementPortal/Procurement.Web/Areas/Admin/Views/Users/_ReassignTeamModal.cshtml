@@ -1,0 +1,53 @@
+@model ReassignTeamViewModel
+@* Opens by itself once, right after a manager with active employees is deactivated. *@
+<div class="modal fade" id="reassignTeamModal" tabindex="-1" aria-labelledby="reassignTeamTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="ReassignTeam" method="post" class="modal-content">
+            <input type="hidden" name="fromManagerId" value="@Model.FromManagerId" />
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="reassignTeamTitle">Move employees to a new manager</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>
+                    <strong>@Model.FromManagerName</strong> had
+                    @Model.ActiveEmployeeCount active @(Model.ActiveEmployeeCount == 1 ? "employee" : "employees").
+                    Move all of them to another manager?
+                </p>
+                @if (Model.Managers.Any())
+                {
+                    <label for="reassignTeamSelect" class="form-label">New manager</label>
+                    <select id="reassignTeamSelect" name="toManagerId" class="form-select" required>
+                        <option value="">Choose a manager…</option>
+                        @foreach (var m in Model.Managers)
+                        {
+                            <option value="@m.Value">@m.Text</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <p class="text-danger mb-0">There are no other active managers. Create one first.</p>
+                }
+                
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Later</button>
+                @if (Model.Managers.Any())
+                {
+                    <button type="submit" class="btn btn-primary">Move all</button>
+                }
+                else
+                {
+                    <a asp-action="Create" asp-route-roleId="@AppRoles.ManagerId" class="btn btn-primary">Create manager</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('reassignTeamModal')).show();
+    });
+</script>

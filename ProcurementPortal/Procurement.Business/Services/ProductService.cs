@@ -75,7 +75,6 @@ public class ProductService : IProductService
                     SupplierPrice = offer.SupplierPrice,
                     IsPreferred = offer.IsPreferred,
                     QuantityInStock = 0,
-                    ReorderLevel = offer.ReorderLevel,
                     IsActive = true,
                     CreatedAt = now,
                 }
@@ -229,7 +228,6 @@ public class ProductService : IProductService
                 IsPreferred = ps.IsPreferred,
                 IsActive = ps.IsActive,
                 QuantityInStock = ps.QuantityInStock,
-                ReorderLevel = ps.ReorderLevel,
             })
             .ToList();
         return details;
@@ -282,7 +280,6 @@ public class ProductService : IProductService
                 SupplierPrice = dto.SupplierPrice,
                 IsPreferred = dto.IsPreferred,
                 QuantityInStock = 0,
-                ReorderLevel = dto.ReorderLevel,
                 IsActive = true,
                 CreatedAt = DateTime.Now,
             };
@@ -293,7 +290,6 @@ public class ProductService : IProductService
             // A reactivated offer keeps the stock it still has.
             offer.SupplierPrice = dto.SupplierPrice;
             offer.IsPreferred = dto.IsPreferred;
-            offer.ReorderLevel = dto.ReorderLevel;
             offer.IsActive = true;
         }
 
@@ -311,51 +307,35 @@ public class ProductService : IProductService
         return ServiceResult<int>.Ok(offer.ProductSupplierId, $"Supplier was added to '{product.ProductName}'.");
     }
 
-    public async Task<ServiceResult> UpdatePriceAndReorderLevelAsync(
-        int actorId,
-        int productSupplierId,
-        ProductDto.PriceAndReorder dto
-    )
+    public async Task<ServiceResult> UpdateOfferPriceAsync(int actorId, int productSupplierId, ProductDto.OfferPrice dto)
     {
         await RequireActorAsync(_uow, actorId, "InventoryAdmin");
 
         if (dto.SupplierPrice <= 0)
             return ServiceResult.Fail("Price must be greater than 0.");
-        if (dto.ReorderLevel < 0)
-            return ServiceResult.Fail("Reorder level can't be negative.");
 
         var offer = await _uow.ProductSuppliers.GetWithDetailsAsync(productSupplierId);
         if (offer is null)
             return ServiceResult.NotFound($"Supplier offer {productSupplierId} was not found.");
 
-        var changed = new List<string>();
-        if (offer.SupplierPrice != dto.SupplierPrice)
-        {
-            offer.SupplierPrice = dto.SupplierPrice;
-            changed.Add(nameof(ProductSupplier.SupplierPrice));
-        }
-        if (offer.ReorderLevel != dto.ReorderLevel)
-        {
-            // This supplier's own reorder level (the product-wide one is changed with UpdateProduct).
-            offer.ReorderLevel = dto.ReorderLevel;
-            changed.Add(nameof(ProductSupplier.ReorderLevel));
-        }
-
-        if (changed.Count == 0)
+        if (offer.SupplierPrice == dto.SupplierPrice)
             return ServiceResult.Ok("No changes were made.");
+        var oldPrice = offer.SupplierPrice;
+        offer.SupplierPrice = dto.SupplierPrice;
 
         if (await TrySaveAsync(_uow, _logger) is { } saveError5)
             return ServiceResult.Conflict(saveError5);
 
         _logger.LogInformation(
-            "User {ActorId} updated supplier offer {ProductSupplierId} (product {ProductId}). Changed fields: {Fields}.",
+            "User {ActorId} changed the price of supplier offer {ProductSupplierId} (product {ProductId}) from {OldPrice} to {NewPrice}.",
             actorId,
             productSupplierId,
             offer.ProductId,
-            string.Join(", ", changed)
+            oldPrice,
+            dto.SupplierPrice
         );
         return ServiceResult.Ok(
-            $"Price and reorder level were updated for '{offer.Product.ProductName}' from '{offer.Supplier.SupplierName}'."
+            $"The price was updated for '{offer.Product.ProductName}' from '{offer.Supplier.SupplierName}'."
         );
     }
 
@@ -535,8 +515,6 @@ public class ProductService : IProductService
     {
         if (offer.SupplierPrice <= 0)
             return "Supplier price must be greater than 0.";
-        if (offer.ReorderLevel < 0)
-            return "Reorder level can't be negative.";
 
         var supplier = await _uow.Suppliers.GetByIdAsync(offer.SupplierId);
         if (supplier is null)

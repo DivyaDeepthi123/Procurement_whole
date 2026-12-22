@@ -59,19 +59,23 @@ public class ProductSupplierRepository : Repository<ProductSupplier>, IProductSu
             .Where(ps => ps.ProductId == productId && ps.IsPreferred && ps.SupplierId != exceptSupplierId)
             .ToListAsync();
 
+    // Low stock is decided per product: total stock (Products.AvailableQuantity) below the product's own
+    // reorder level. Returns every active offer (active supplier) of such products, preferred first.
     public Task<List<ProductSupplier>> GetLowStockOffersAsync() =>
+        OrderableOffers().Where(ps => ps.Product.AvailableQuantity < ps.Product.ReorderLevel).ToListAsync();
+
+    public Task<List<ProductSupplier>> GetOrderableOffersAsync() => OrderableOffers().ToListAsync();
+
+    private IQueryable<ProductSupplier> OrderableOffers() =>
         DbSet
             .AsNoTracking()
             .Include(ps => ps.Product)
             .ThenInclude(p => p.Category)
             .Include(ps => ps.Supplier)
-            .Where(ps =>
-                ps.IsActive && ps.Product.IsActive && ps.Supplier.IsActive && ps.QuantityInStock < ps.ReorderLevel
-            )
-            .OrderBy(ps => ps.QuantityInStock)
-            .ThenBy(ps => ps.Product.ProductName)
+            .Where(ps => ps.IsActive && ps.Product.IsActive && ps.Supplier.IsActive)
+            .OrderBy(ps => ps.Product.ProductName)
             .ThenByDescending(ps => ps.IsPreferred)
-            .ToListAsync();
+            .ThenBy(ps => ps.SupplierPrice);
 
     // UPDATE ProductSuppliers SET QuantityInStock = QuantityInStock - @q WHERE ProductSupplierId = @id AND QuantityInStock >= @q
     public async Task<int?> TryReduceOfferStockAsync(int productSupplierId, int quantity)

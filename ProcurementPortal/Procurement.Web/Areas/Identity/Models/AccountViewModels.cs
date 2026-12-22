@@ -62,9 +62,3 @@ public class ProfileEditViewModel
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = string.Empty;
 }
-
-public class ProfileViewModel
-{
-    public UserDto.Response User { get; set; } = new();
-    public ProfileEditViewModel Edit { get; set; } = new();
-}

@@ -37,17 +37,11 @@
                         <div class="form-text">Requests and orders already placed keep the price they were raised with.</div>
                         <span asp-validation-for="SupplierPrice" class="field-validation-error"></span>
                     </div>
-                    <div class="mb-3">
-                        <label asp-for="ReorderLevel" class="form-label"></label>
-                        <input asp-for="ReorderLevel" type="number" min="0" class="form-control" />
-                        <div class="form-text">This supplier's stock (now @Model.QuantityInStock) is low below this quantity, and the offer then shows in the reorder list.</div>
-                        <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
-                    </div>
                     <div class="d-flex gap-2 mt-4">
                         <button type="submit" class="btn btn-primary">Save</button>
                         <a asp-action="Details"
                            asp-route-id="@Model.ProductId"
-                           class="btn btn-outline-secondary">Cancel</a>
+                           class="btn btn-outline-secondary">Discard</a>
                     </div>
                 </form>
             </div>

@@ -49,13 +49,14 @@ public class AccountController : PortalController
             return View(model);
         }
 
+        HttpContext.Session.Clear(); // a new sign-in never sees the previous user's cart
+
         if (user.MustChangePassword)
         {
             TempData["Info"] = "You signed in with a temporary password. Please choose a new password to continue.";
             return RedirectToAction(nameof(ChangePassword));
         }
 
-        Success($"Welcome back, {user.FirstName}.");
         return RedirectToLocal(model.ReturnUrl);
     }
 
@@ -63,7 +64,7 @@ public class AccountController : PortalController
     public async Task<IActionResult> Logout()
     {
         await _signIn.SignOutAsync();
-        TempData["Info"] = "You have been signed out.";
+        HttpContext.Session.Clear(); // empties the purchase cart
         return RedirectToAction(nameof(Login));
     }
 
@@ -72,23 +73,25 @@ public class AccountController : PortalController
     [HttpGet]
     public async Task<IActionResult> Profile()
     {
+        return View(await _users.GetMyProfileAsync(ActorId));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditProfile()
+    {
         var user = await _users.GetMyProfileAsync(ActorId);
         return View(
-            new ProfileViewModel
+            new ProfileEditViewModel
             {
-                User = user,
-                Edit = new ProfileEditViewModel
-                {
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email,
-                },
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
             }
         );
     }
 
     [HttpPost]
-    public async Task<IActionResult> Profile([Bind(Prefix = "Edit")] ProfileEditViewModel edit)
+    public async Task<IActionResult> EditProfile(ProfileEditViewModel edit)
     {
         if (ModelState.IsValid)
         {
@@ -108,12 +111,11 @@ public class AccountController : PortalController
             if (ok && updated is not null)
             {
                 await _signIn.RefreshSignInAsync(updated); // the navbar shows the new name
-                Success("Your profile was updated.");
                 return RedirectToAction(nameof(Profile));
             }
         }
 
-        return View(new ProfileViewModel { User = await _users.GetMyProfileAsync(ActorId), Edit = edit });
+        return View(edit);
     }
 
     // ---------------------------------------------------------------- Change password

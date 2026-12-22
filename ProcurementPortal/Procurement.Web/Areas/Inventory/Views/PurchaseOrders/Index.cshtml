@@ -10,7 +10,6 @@
         <p class="subtitle">Orders placed with suppliers, newest first</p>
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Suggestions" class="btn btn-outline-primary">Reorder suggestions</a>
         <a asp-action="Create" class="btn btn-primary">New order</a>
     </div>
 </div>
@@ -35,7 +34,7 @@
     <div class="col-6 col-md-2">
         <label class="form-label small mb-1" for="supplierId">Supplier</label>
         <select id="supplierId" name="supplierId" class="form-select">
-            <option value="">All suppliers</option>
+            <option value="">All</option>
             @foreach (var s in Model.Suppliers) { <option value="@s.Value" selected="@(Model.SupplierId?.ToString() == s.Value)">@s.Text</option> }
         </select>
     </div>

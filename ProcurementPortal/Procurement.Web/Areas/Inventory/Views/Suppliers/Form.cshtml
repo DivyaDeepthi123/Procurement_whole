@@ -45,7 +45,7 @@
                         <button type="submit"
                                 class="btn btn-primary">@(isEdit ? "Save changes" : "Create supplier")</button>
                         <a href="@(isEdit ? Url.Action("Details", new { id = Model.SupplierId }) : Url.Action("Index"))"
-                           class="btn btn-outline-secondary">Cancel</a>
+                           class="btn btn-outline-secondary">Discard</a>
                     </div>
                 </form>
             </div>

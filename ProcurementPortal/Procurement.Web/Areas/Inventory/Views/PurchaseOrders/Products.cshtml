@@ -1,0 +1,160 @@
+﻿@model OrderProductsViewModel
+@{
+    ViewData["Title"] = "New order";
+}
+
+<div class="page-header">
+    <div>
+        <h1>New order</h1>
+        <p class="subtitle">Add products to the cart, then place the orders from the cart.</p>
+    </div>
+    <a asp-action="Cart" class="btn btn-outline-primary">View cart</a>
+</div>
+
+<form method="get" asp-action="Create" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-4">
+        <label class="form-label small mb-1" for="search">Search</label>
+        <input type="search"
+               id="search"
+               name="search"
+               value="@Model.Search"
+               class="form-control"
+               placeholder="Product or SKU" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small mb-1" for="stock">Stock</label>
+        <select id="stock" name="stock" class="form-select">
+            <option value="">All</option>
+            <option value="low" selected="@(Model.Stock == "low")">Below reorder level</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        @if (Model.HasFilters) { <a asp-action="Create" class="btn btn-outline-secondary">Clear</a> }
+    </div>
+</form>
+
+<div class="card">
+    @if (!Model.Products.Any())
+    {
+        if (Model.HasFilters)
+        {
+            <partial name="_EmptyState"
+                     model="@(new EmptyStateModel("No products match", "Change the search or the stock filter."))" />
+        }
+        else
+        {
+            <partial name="_EmptyState"
+                     model="@(new EmptyStateModel("No products to order", "Add a product with at least one active supplier first.", "Go to products", Url.Action("Index", "Products")))" />
+        }
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-end">In stock</th>
+                        <th class="text-end">Reorder level</th>
+                        <th class="text-end">Suggested qty</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@p.ProductName</span>
+                                <div class="small text-muted">@p.SKU</div>
+                            </td>
+                            <td class="text-end @(p.IsLow ? "text-danger fw-semibold" : "")">@p.AvailableQuantity</td>
+                            <td class="text-end">@p.ReorderLevel</td>
+                            <td class="text-end">@(p.IsLow ? p.Offers.First().SuggestedQuantity.ToString() : "—")</td>
+                            <td class="table-actions">
+                                <button type="button" class="btn btn-sm btn-primary"
+                                        data-bs-toggle="modal" data-bs-target="#addToCart-@p.ProductId">Add to cart</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@foreach (var p in Model.Products)
+{
+    var first = p.Offers.First(); // preferred first, then cheapest
+    <div class="modal fade" id="addToCart-@p.ProductId" tabindex="-1" aria-labelledby="addToCartTitle-@p.ProductId" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="AddToCart" method="post" class="modal-content add-to-cart">
+                <input type="hidden" name="productId" value="@p.ProductId" />
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="stock" value="@Model.Stock" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addToCartTitle-@p.ProductId">Add @p.ProductName to cart</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="supplier-@p.ProductId" class="form-label">Supplier</label>
+                        <select id="supplier-@p.ProductId" name="productSupplierId" class="form-select" required>
+                            @foreach (var o in p.Offers)
+                            {
+                                <option value="@o.ProductSupplierId"
+                                        data-price="@o.SupplierPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                        selected="@(o.ProductSupplierId == first.ProductSupplierId)">@o.SupplierName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="unitPrice-@p.ProductId">Price per unit</label>
+                        <input id="unitPrice-@p.ProductId" type="text" class="form-control" data-unit-price
+                               value="@first.SupplierPrice.ToString("N2")" readonly tabindex="-1" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantity-@p.ProductId" class="form-label">Quantity</label>
+                        <input id="quantity-@p.ProductId" name="quantity" type="number" min="1" step="1"
+                               value="@first.SuggestedQuantity" class="form-control" required />
+                        @if (p.IsLow)
+                        {
+                            <div class="form-text">Suggested: reorder level × 2 − total stock (@p.ReorderLevel × 2 − @p.AvailableQuantity).</div>
+                        }
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <span class="fw-semibold">Total amount</span>
+                        <span class="fs-5 fw-semibold" data-line-amount>@((first.SupplierPrice * first.SuggestedQuantity).ToString("N2"))</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Discard</button>
+                    <button type="submit" class="btn btn-primary">Add to cart</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Add to cart pop-up: the price follows the chosen supplier; total = price per unit x quantity.
+        $(function () {
+            function money(n) {
+                return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            function refresh($form) {
+                var price = parseFloat($form.find('select[name="productSupplierId"] option:selected').data('price')) || 0;
+                var qty = parseInt($form.find('input[name="quantity"]').val(), 10);
+                $form.find('[data-unit-price]').val(money(price));
+                $form.find('[data-line-amount]').text(money(qty > 0 ? price * qty : 0));
+            }
+            $('form.add-to-cart')
+                .on('change input', 'select[name="productSupplierId"], input[name="quantity"]', function () {
+                    refresh($(this).closest('form'));
+                })
+                .each(function () { refresh($(this)); });
+        });
+    </script>
+}

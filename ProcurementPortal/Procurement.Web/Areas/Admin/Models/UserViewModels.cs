@@ -19,6 +19,23 @@ public class UserListViewModel
     public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || RoleId.HasValue || !string.IsNullOrEmpty(Status);
 }
 
+// The "Assign manager" pop-up opened from a "Needs manager" button (one employee).
+public class AssignManagerViewModel
+{
+    public IEnumerable<SelectListItem> Managers { get; set; } = Enumerable.Empty<SelectListItem>();
+    public string? ReturnUrl { get; set; }
+}
+
+// Shown once right after a manager with active employees is deactivated: move them all to another manager.
+public class ReassignTeamViewModel
+{
+    public int FromManagerId { get; set; }
+    public string FromManagerName { get; set; } = string.Empty;
+    public int ActiveEmployeeCount { get; set; }
+    public IEnumerable<SelectListItem> Managers { get; set; } = Enumerable.Empty<SelectListItem>();
+    public string? ReturnUrl { get; set; }
+}
+
 // Create and edit form (SystemAdmin). Username, password and status are never set here.
 public class UserFormViewModel : IValidatableObject
 {
@@ -47,8 +64,6 @@ public class UserFormViewModel : IValidatableObject
     [Display(Name = "Manager")]
     public int? ManagerId { get; set; }
 
-    // Editing the System Admin: only name and email can change.
-    public bool IsSystemAdmin { get; set; }
     public string? Username { get; set; }
 
     public IEnumerable<SelectListItem> Roles { get; set; } = Enumerable.Empty<SelectListItem>();
@@ -56,7 +71,7 @@ public class UserFormViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (!IsSystemAdmin && RoleId == AppRoles.EmployeeId && ManagerId is null)
+        if (RoleId == AppRoles.EmployeeId && ManagerId is null)
             yield return new ValidationResult("An employee must have a manager.", new[] { nameof(ManagerId) });
     }
 
@@ -80,23 +95,4 @@ public class CreatedUserViewModel
     public string? ManagerName { get; set; }
     public string Username { get; set; } = string.Empty;
     public string TemporaryPassword { get; set; } = string.Empty;
-}
-
-public class AllRequestsViewModel
-{
-    public string? Search { get; set; }
-    public string? Status { get; set; }
-    public int? EmployeeId { get; set; }
-
-    [DataType(DataType.Date)]
-    public DateTime? From { get; set; }
-
-    [DataType(DataType.Date)]
-    public DateTime? To { get; set; }
-
-    public PagedList<PurchaseRequestDto.ListItem> Requests { get; set; } = null!;
-    public PagerModel Pager { get; set; } = null!;
-    public IEnumerable<SelectListItem> Employees { get; set; } = Enumerable.Empty<SelectListItem>();
-    public bool HasFilters => !string.IsNullOrEmpty(Status) || EmployeeId.HasValue || From.HasValue || To.HasValue
-                              || !string.IsNullOrWhiteSpace(Search);
 }

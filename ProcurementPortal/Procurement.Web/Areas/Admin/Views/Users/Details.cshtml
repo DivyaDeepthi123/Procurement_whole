@@ -17,11 +17,21 @@
 <div class="page-header">
     <div>
         <h1>@Model.FullName</h1>
-        <p class="subtitle">@AppRoles.Label(Model.RoleName) · <partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" />
-        </p>
+        <p class="subtitle">@AppRoles.Label(Model.RoleName)</p>
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-outline-primary">Edit</a>
+        @if (isAdmin)
+        {
+            if (isSelf)
+            {
+                <a asp-area="Identity" asp-controller="Account" asp-action="Profile"
+                   class="btn btn-outline-primary">My profile</a>
+            }
+        }
+        else
+        {
+            <a asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-outline-primary">Edit</a>
+        }
         @if (!isSelf && !isAdmin)
         {
             if (Model.IsActive)
@@ -53,7 +63,20 @@
             <dt class="col-sm-3">Username</dt><dd class="col-sm-9"><code>@Model.Username</code></dd>
             <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
             <dt class="col-sm-3">Role</dt><dd class="col-sm-9">@AppRoles.Label(Model.RoleName)</dd>
-            <dt class="col-sm-3">Reports to</dt><dd class="col-sm-9">@(Model.ManagerName ?? "–")</dd>
+            <dt class="col-sm-3">Reports to</dt>
+            <dd class="col-sm-9">
+                @if (Model.NeedsManager)
+                {
+                    <button type="button" class="btn btn-sm btn-needs-manager"
+                            data-bs-toggle="modal" data-bs-target="#assignManagerModal"
+                            data-user-id="@Model.UserId" data-user-name="@Model.FullName">Needs manager</button>
+                    <span class="small text-muted ms-2">@(Model.ManagerName is null ? "No manager assigned." : $"{Model.ManagerName} was deactivated.")</span>
+                }
+                else
+                {
+                    @(Model.ManagerName ?? "–")
+                }
+            </dd>
             <dt class="col-sm-3">Password</dt>
             <dd class="col-sm-9">@(Model.MustChangePassword ? "Temporary password, not changed yet" : "Set by the user")</dd>
             <dt class="col-sm-3">Created</dt><dd class="col-sm-9">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
@@ -62,3 +85,12 @@
         </dl>
     </div>
 </div>
+
+@if (ViewData["AssignManager"] is AssignManagerViewModel assignManager)
+{
+    <partial name="_AssignManagerModal" model="assignManager" />
+}
+@if (ViewData["ReassignTeam"] is ReassignTeamViewModel reassignTeam)
+{
+    <partial name="_ReassignTeamModal" model="reassignTeam" />
+}

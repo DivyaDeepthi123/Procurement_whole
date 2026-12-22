@@ -95,28 +95,23 @@ public class TeamController : PortalController
                     )
             )
         )
-        {
-            Success($"{model.FirstName} {model.LastName} was updated.");
             return RedirectToAction(nameof(Index));
-        }
         return View(model);
     }
 
     [HttpPost]
     public async Task<IActionResult> Deactivate(int id, string? returnUrl)
     {
-        var member = await FindMemberAsync(id);
-        if (await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id)))
-            Success($"{member.FullName} was deactivated and can no longer sign in.");
+        await FindMemberAsync(id); // only the manager's own employees
+        await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id));
         return Back(returnUrl);
     }
 
     [HttpPost]
     public async Task<IActionResult> Reactivate(int id, string? returnUrl)
     {
-        var member = await FindMemberAsync(id);
-        if (await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id)))
-            Success($"{member.FullName} was reactivated.");
+        await FindMemberAsync(id); // only the manager's own employees
+        await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id));
         return Back(returnUrl);
     }
 

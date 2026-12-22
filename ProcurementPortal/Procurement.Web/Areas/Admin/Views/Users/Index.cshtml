@@ -9,10 +9,12 @@
         <h1>Users</h1>
         <p class="subtitle">Managers, employees and inventory admins</p>
     </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Create" asp-route-roleId="@AppRoles.ManagerId" class="btn btn-outline-primary">New manager</a>
-        <a asp-action="Create" asp-route-roleId="@AppRoles.EmployeeId" class="btn btn-primary">New employee</a>
-    </div>
+    <a asp-action="Create" class="btn btn-primary btn-icon" title="Create user" aria-label="Create user">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 16 16" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 2v12M2 8h12" />
+        </svg>
+    </a>
 </div>
 
 <form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
@@ -28,7 +30,7 @@
     <div class="col-6 col-md-3">
         <label class="form-label small mb-1" for="roleId">Role</label>
         <select id="roleId" name="roleId" class="form-select">
-            <option value="">All roles</option>
+            <option value="">All</option>
             @foreach (var r in AppRoles.Assignable)
             {
                 <option value="@r.Id" selected="@(Model.RoleId == r.Id)">@r.Label</option>
@@ -69,7 +71,6 @@
                         <th>Username</th>
                         <th>Role</th>
                         <th>Manager</th>
-                        <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -87,19 +88,26 @@
                             </td>
                             <td><code>@u.Username</code></td>
                             <td>@AppRoles.Label(u.RoleName)</td>
-                            <td>@(u.ManagerName ?? "–")</td>
                             <td>
-                                <partial name="_StatusBadge" model="@(u.IsActive ? "Active" : "Inactive")" />
-                                @if (u.MustChangePassword && u.IsActive)
+                                @if (u.NeedsManager)
                                 {
-                                    <span class="badge bg-light text-body border"
-                                          title="Has not changed the temporary password yet">Temp. password</span>
+                                    <button type="button" class="btn btn-sm btn-needs-manager"
+                                            data-bs-toggle="modal" data-bs-target="#assignManagerModal"
+                                            data-user-id="@u.UserId" data-user-name="@u.FullName"
+                                            title="@(u.ManagerName is null ? "No manager assigned." : $"{u.ManagerName} was deactivated.") Click to assign a new manager.">Needs manager</button>
+                                }
+                                else
+                                {
+                                    @(u.ManagerName ?? "–")
                                 }
                             </td>
                             <td class="table-actions">
-                                <a asp-action="Edit"
-                                   asp-route-id="@u.UserId"
-                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                @if (!isAdmin)
+                                {
+                                    <a asp-action="Edit"
+                                       asp-route-id="@u.UserId"
+                                       class="btn btn-sm btn-outline-primary">Edit</a>
+                                }
                                 @if (!isSelf && !isAdmin)
                                 {
                                     if (u.IsActive)
@@ -134,3 +142,12 @@
     }
 </div>
 <partial name="_Pager" model="Model.Pager" />
+
+@if (ViewData["AssignManager"] is AssignManagerViewModel assignManager)
+{
+    <partial name="_AssignManagerModal" model="assignManager" />
+}
+@if (ViewData["ReassignTeam"] is ReassignTeamViewModel reassignTeam)
+{
+    <partial name="_ReassignTeamModal" model="reassignTeam" />
+}

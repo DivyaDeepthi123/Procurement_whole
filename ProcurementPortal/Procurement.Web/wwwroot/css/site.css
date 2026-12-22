@@ -54,8 +54,80 @@ body { color: #1d2630; }
 /* Header bar: one solid colour. */
 .bg-portal { background: var(--portal-primary); }
 .navbar-brand { font-weight: 600; }
-.navbar .user-name { color: #fff; }
-.navbar .user-role { color: rgba(255, 255, 255, .75); }
+
+/* Round avatar with the user's initial (navbar and profile page). */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--portal-primary);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1;
+    user-select: none;
+}
+.avatar-lg { width: 3.5rem; height: 3.5rem; font-size: 1.5rem; }
+.user-menu .avatar,
+.page-header .avatar { background: var(--portal-primary); color: #fff; }
+.user-menu { min-width: 15rem; }
+.navbar .nav-link:focus-visible .avatar { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Square icon-only button, e.g. the + on the Users page. */
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+}
+
+/* "Needs manager" (employee whose manager was deactivated): opens the Assign manager pop-up. */
+.btn-needs-manager {
+    --bs-btn-color: #9a3412;
+    --bs-btn-bg: #fff7ed;
+    --bs-btn-border-color: #fdba74;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #c2410c;
+    --bs-btn-hover-border-color: #c2410c;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #9a3412;
+    --bs-btn-active-border-color: #9a3412;
+    font-weight: 600;
+}
+
+/* Smaller square + for card headers. */
+.btn-icon-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    padding: 0;
+}
+
+/* Cart icon in the top bar (Inventory Admin), with the number of items. */
+.navbar .cart-link { position: relative; display: inline-flex; align-items: center; }
+.navbar .cart-count {
+    position: absolute;
+    top: 0;
+    right: -.35rem;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 .25rem;
+    border-radius: .55rem;
+    background: #fff;
+    color: var(--portal-primary);
+    font-size: .7rem;
+    font-weight: 700;
+    line-height: 1.1rem;
+    text-align: center;
+}
 
 /* Page header: title on the left, actions on the right. */
 .page-header {

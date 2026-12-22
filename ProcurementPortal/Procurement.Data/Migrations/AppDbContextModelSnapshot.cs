@@ -190,11 +190,6 @@ namespace Procurement.Data.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
-                    b.Property<int>("ReorderLevel")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(10);
-
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
 
@@ -213,8 +208,6 @@ namespace Procurement.Data.Migrations
                     b.ToTable("ProductSuppliers", null, t =>
                         {
                             t.HasCheckConstraint("CK_ProductSuppliers_QuantityInStock", "[QuantityInStock] >= 0");
-
-                            t.HasCheckConstraint("CK_ProductSuppliers_ReorderLevel", "[ReorderLevel] >= 0");
                         });
                 });
 

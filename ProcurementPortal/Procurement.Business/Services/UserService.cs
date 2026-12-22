@@ -141,6 +141,7 @@ public class UserService : IUserService
         var firstName = CleanName(dto.FirstName, "First name");
         var lastName = CleanName(dto.LastName, "Last name");
         var email = NormalizeEmail(dto.Email);
+        EnsureCompanyEmail(email, currentEmail: null);
 
         if (await _uow.Users.EmailExistsAsync(email))
             throw new InvalidOperationException($"A user with the email '{email}' already exists.");
@@ -246,6 +247,7 @@ public class UserService : IUserService
         var newRoleEntity = await GetRoleAsync(dto.RoleId);
         var newRole = newRoleEntity.RoleName;
         var email = NormalizeEmail(dto.Email);
+        EnsureCompanyEmail(email, user.Email);
 
         if (await _uow.Users.EmailExistsAsync(email, excludeUserId: targetId))
             throw new InvalidOperationException($"A user with the email '{email}' already exists.");
@@ -295,11 +297,9 @@ public class UserService : IUserService
         if (!user.IsActive)
             return;
 
-        if (RoleOf(user) == "Manager" && await HasActiveEmployeesAsync(targetId))
-            throw new InvalidOperationException(
-                $"{user.FullName} still has active employees. Reassign them to another manager before deactivating."
-            );
-
+        // A Manager can be deactivated while employees still report to them: those employees keep the
+        // link (so reactivating the manager restores the team) and show "Needs manager" until the
+        // SystemAdmin moves them with ReassignTeamAsync or AssignManagerAsync.
         user.IsActive = false;
         user.UpdatedAt = DateTime.Now;
         await SaveAsync();
@@ -322,9 +322,63 @@ public class UserService : IUserService
                 $"{user.FullName}'s manager is not an active Manager. Assign an active manager first."
             );
 
+        // A reactivated Manager does not get their old team back. Employees still linked to them (never
+        // moved while the manager was inactive) are parked on the SystemAdmin, which the database allows
+        // (an Employee's ManagerId can't be empty), and keep showing "Needs manager" until assigned.
+        // Only the SystemAdmin can reactivate a Manager, so the actor is the SystemAdmin here.
+        if (RoleOf(user) == "Manager")
+        {
+            var leftBehind = await _uow.Users.FindAsync(u => u.ManagerId == user.UserId && u.Role.RoleName == "Employee");
+            foreach (var e in leftBehind)
+            {
+                var tracked = await _uow.Users.GetByIdAsync(e.UserId);
+                if (tracked is null)
+                    continue;
+                tracked.ManagerId = actor.UserId;
+                tracked.UpdatedAt = DateTime.Now;
+            }
+        }
+
         user.IsActive = true;
         user.UpdatedAt = DateTime.Now;
         await SaveAsync();
+    }
+
+    // ================================================================ Reassign employees
+
+    public async Task<int> ReassignTeamAsync(int actorId, int fromManagerId, int toManagerId)
+    {
+        var admin = await GetActorInRoleAsync(actorId, "SystemAdmin");
+        if (fromManagerId == toManagerId)
+            throw new InvalidOperationException("Choose a different manager.");
+
+        var newManagerId = await ResolveManagerIdAsync("Employee", toManagerId, admin, targetId: null);
+        var employees = await _uow.Users.FindAsync(u => u.ManagerId == fromManagerId && u.Role.RoleName == "Employee");
+        foreach (var e in employees)
+        {
+            var tracked = await _uow.Users.GetByIdAsync(e.UserId);
+            if (tracked is null)
+                continue;
+            tracked.ManagerId = newManagerId;
+            tracked.UpdatedAt = DateTime.Now;
+        }
+
+        if (employees.Count > 0)
+            await SaveAsync();
+        return employees.Count;
+    }
+
+    public async Task<UserDto.Response> AssignManagerAsync(int actorId, int employeeId, int managerId)
+    {
+        var admin = await GetActorInRoleAsync(actorId, "SystemAdmin");
+        var employee = await GetUserAsync(employeeId);
+        if (RoleOf(employee) != "Employee")
+            throw new InvalidOperationException("Only an employee can be assigned to a manager.");
+
+        employee.ManagerId = await ResolveManagerIdAsync("Employee", managerId, admin, employeeId);
+        employee.UpdatedAt = DateTime.Now;
+        await SaveAsync();
+        return UserDto.Response.From(await GetUserAsync(employeeId));
     }
 
     // ================================================================ Permission checks
@@ -415,6 +469,7 @@ public class UserService : IUserService
     private async Task ApplyUpdateAsync(User user, UserDto.UpdateDTO dto)
     {
         var email = NormalizeEmail(dto.Email);
+        EnsureCompanyEmail(email, user.Email);
         if (await _uow.Users.EmailExistsAsync(email, excludeUserId: user.UserId))
             throw new InvalidOperationException($"A user with the email '{email}' already exists.");
 
@@ -435,6 +490,18 @@ public class UserService : IUserService
         if (name.Length > NameMaxLength)
             throw new ArgumentException($"{field} can't be longer than {NameMaxLength} characters.");
         return name;
+    }
+
+    // Only company addresses can be given to a user. Checked when an email is set or changed, so an
+    // existing user with an older address can still save other changes without retyping it.
+    public const string AllowedEmailDomain = "@techwave.com";
+
+    private static void EnsureCompanyEmail(string normalizedEmail, string? currentEmail)
+    {
+        if (string.Equals(normalizedEmail, currentEmail?.Trim(), StringComparison.OrdinalIgnoreCase))
+            return;
+        if (normalizedEmail.Length <= AllowedEmailDomain.Length || !normalizedEmail.EndsWith(AllowedEmailDomain, StringComparison.Ordinal))
+            throw new ArgumentException($"Use a company email address ending in {AllowedEmailDomain}.");
     }
 
     private static string NormalizeEmail(string? email)

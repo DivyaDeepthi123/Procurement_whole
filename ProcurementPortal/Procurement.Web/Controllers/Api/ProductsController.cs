@@ -74,7 +74,7 @@ public class ProductsController : ApiControllerBase
     }
 
     /// <summary>InventoryAdmin: deactivates a product.</summary>
-    [HttpPost("{id:int}/deactivate")]
+    [HttpPatch("{id:int}/deactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id)
@@ -83,7 +83,7 @@ public class ProductsController : ApiControllerBase
     }
 
     /// <summary>InventoryAdmin: reactivates a product.</summary>
-    [HttpPost("{id:int}/reactivate")]
+    [HttpPatch("{id:int}/reactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reactivate(int id)
@@ -106,9 +106,9 @@ public class ProductsController : ApiControllerBase
     [HttpPut("offers/{productSupplierId:int}")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdatePriceAndReorderLevel(int productSupplierId, ProductDto.PriceAndReorder dto)
+    public async Task<IActionResult> UpdateOfferPrice(int productSupplierId, ProductDto.OfferPrice dto)
     {
-        return this.ToActionResult(await _products.UpdatePriceAndReorderLevelAsync(ActorId, productSupplierId, dto));
+        return this.ToActionResult(await _products.UpdateOfferPriceAsync(ActorId, productSupplierId, dto));
     }
 
     /// <summary>InventoryAdmin: deactivates a supplier offer.</summary>
@@ -119,7 +119,7 @@ public class ProductsController : ApiControllerBase
         return this.ToActionResult(await _products.SetPreferredSupplierAsync(ActorId, productSupplierId));
     }
 
-    [HttpPost("offers/{productSupplierId:int}/deactivate")]
+    [HttpPatch("offers/{productSupplierId:int}/deactivate")]
     [Authorize(Roles = ApiRoles.InventoryAdmin)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeactivateOffer(int productSupplierId)

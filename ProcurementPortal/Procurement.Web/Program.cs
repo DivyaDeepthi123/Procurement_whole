@@ -24,6 +24,16 @@ builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();
 
 // API endpoints are left out of the pages' link generation: Routing/PagesOnlyLinkGenerationConvention.cs.
+// Session: holds the Inventory Admin's purchase cart (in memory, per browser). Cleared on sign-in and sign-out.
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(8);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
 builder.Services.AddControllersWithViews(options =>
     options.Conventions.Add(new Procurement.Web.Routing.PagesOnlyLinkGenerationConvention())
 );
@@ -81,6 +91,7 @@ app.UseRouting();
 // Authentication must come after routing (so [Authorize] on the endpoint is known) and before authorization.
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseSession();
 
 // Role areas (Admin, Inventory, Manager, Employee) and Identity (login, profile, password).
 app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");

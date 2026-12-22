@@ -40,6 +40,11 @@ public interface IPurchaseOrderService
     // Products below their reorder level, grouped by each active supplier that offers them.
     Task<List<PurchaseOrderDto.SupplierSuggestion>> GetReorderSuggestionsAsync(int actorId);
 
+    // Products to order, each with every active offer it can be ordered from.
+    // onlyLow: only products whose total stock is below their reorder level (Low stock page);
+    // otherwise every active product (New order page).
+    Task<List<PurchaseOrderDto.ReorderProduct>> GetReorderProductsAsync(int actorId, bool onlyLow = true);
+
     // One page of purchase orders, filtered and counted in the database. search matches the order number or supplier.
     Task<PagedResult<PurchaseOrderDto.ListItem>> GetPurchaseOrdersPageAsync(
         int actorId,

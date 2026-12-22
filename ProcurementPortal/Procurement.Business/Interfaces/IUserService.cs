@@ -44,6 +44,13 @@ public interface IUserService
     Task DeactivateUserAsync(int actorId, int targetId);
     Task ReactivateUserAsync(int actorId, int targetId);
 
+    // ---- SystemAdmin: move employees to an active Manager (e.g. after their manager was deactivated).
+    // Moves every Employee reporting to fromManagerId (active and inactive) and returns how many moved.
+    Task<int> ReassignTeamAsync(int actorId, int fromManagerId, int toManagerId);
+
+    // One Employee to an active Manager.
+    Task<UserDto.Response> AssignManagerAsync(int actorId, int employeeId, int managerId);
+
     // One page of users (SystemAdmin), filtered and counted in the database.
     Task<PagedResult<UserDto.Response>> GetUsersPageAsync(
         int actorId,

@@ -23,7 +23,7 @@
     <div class="col-md-3">
         <label class="form-label small mb-1" for="productId">Product</label>
         <select id="productId" name="productId" class="form-select">
-            <option value="">All products</option>
+            <option value="">All</option>
             @foreach (var p in Model.Products) { <option value="@p.Value" selected="@(Model.ProductId?.ToString() == p.Value)">@p.Text</option> }
         </select>
     </div>
@@ -81,10 +81,7 @@
                         <tr>
                             <td class="text-nowrap">@t.TransactionDate.ToString("d MMM yyyy HH:mm")</td>
                             <td>
-                                <a asp-controller="Products"
-                                   asp-action="Details"
-                                   asp-route-id="@t.ProductId"
-                                   class="text-decoration-none">@t.ProductName</a>
+                                @t.ProductName
                             </td>
                             <td>@(t.SupplierName ?? "–")</td>
                             <td><partial name="_StatusBadge" model="t.TransactionType" /></td>

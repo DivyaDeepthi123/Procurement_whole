@@ -18,10 +18,7 @@
             {
                 <tr>
                     <td>
-                        <a asp-controller="PurchaseOrders"
-                           asp-action="Details"
-                           asp-route-id="@o.PurchaseOrderId"
-                           class="fw-semibold text-decoration-none">@o.OrderNumber</a>
+                        <span class="fw-semibold">@o.OrderNumber</span>
                     </td>
                     <td>@o.SupplierName</td>
                     <td>@o.CreatedAt.ToString("d MMM yyyy")</td>

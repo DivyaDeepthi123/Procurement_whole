@@ -22,14 +22,13 @@ public class HomeController : PortalController
     )
     {
         var me = await users.GetMyProfileAsync(ActorId);
-        var model = new DashboardViewModel { RoleLabel = AppRoles.Label(me.RoleName) };
+        var model = new DashboardViewModel();
 
         switch (me.RoleName)
         {
             case AppRoles.SystemAdmin:
             {
                 var all = await users.GetAllUsersAsync(ActorId);
-                var allRequests = await requests.GetAllRequestsAsync(ActorId);
                 model.Stats.Add(
                     new StatTile(
                         "Active managers",
@@ -46,16 +45,16 @@ public class HomeController : PortalController
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Deactivated users",
-                        all.Count(u => !u.IsActive),
-                        Url.Action("Index", "Users", new { area = "Admin", status = "inactive" })
+                        "Active inventory admins",
+                        all.Count(u => u.IsActive && u.RoleName == AppRoles.InventoryAdmin),
+                        Url.Action("Index", "Users", new { area = "Admin", roleId = AppRoles.InventoryAdminId })
                     )
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Pending requests",
-                        allRequests.Count(r => r.Status == "Pending"),
-                        Url.Action("Index", "PurchaseRequests", new { area = "Admin", status = "Pending" })
+                        "Deactivated users",
+                        all.Count(u => !u.IsActive),
+                        Url.Action("Index", "Users", new { area = "Admin", status = "inactive" })
                     )
                 );
                 model.Links.Add(
@@ -72,19 +71,12 @@ public class HomeController : PortalController
                         Url.Action("Index", "Users", new { area = "Admin" })!
                     )
                 );
-                model.Links.Add(
-                    new QuickLink(
-                        "All purchase requests",
-                        "Read-only view of every request in the company.",
-                        Url.Action("Index", "PurchaseRequests", new { area = "Admin" })!
-                    )
-                );
                 break;
             }
             case AppRoles.InventoryAdmin:
             {
                 var productList = await products.GetProductsAsync(ActorId, isActive: true);
-                var lowStock = (await stock.GetReorderListAsync(ActorId)).Count; // supplier offers below their reorder level
+                var lowStock = (await stock.GetReorderListAsync(ActorId)).Count; // products below their reorder level
                 var allOrders = await orders.GetPurchaseOrdersAsync(ActorId);
                 var openOrders = allOrders.Count(o => o.Status == "Ordered");
                 var fulfilledOrders = allOrders.Count(o => o.Status == "Fulfilled");
@@ -97,9 +89,9 @@ public class HomeController : PortalController
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Offers below reorder level",
+                        "Low stock products",
                         lowStock,
-                        Url.Action("Reorder", "Stock", new { area = "Inventory" })
+                        Url.Action("Create", "PurchaseOrders", new { area = "Inventory", stock = "low" })
                     )
                 );
                 model.Stats.Add(
@@ -244,13 +236,6 @@ public class HomeController : PortalController
             }
         }
 
-        model.Links.Add(
-            new QuickLink(
-                "My profile",
-                "Your details and password.",
-                Url.Action("Profile", "Account", new { area = "Identity" })!
-            )
-        );
         return View(model);
     }
 
