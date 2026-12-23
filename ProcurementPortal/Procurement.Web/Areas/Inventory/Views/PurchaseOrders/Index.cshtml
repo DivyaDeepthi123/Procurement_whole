@@ -7,15 +7,15 @@
 <div class="page-header">
     <div>
         <h1>Purchase orders</h1>
-        <p class="subtitle">Orders placed with suppliers, newest first</p>
+        
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-2" title="Create a new purchase order"><partial name="_IconPlus" />New order</a>
+        <a asp-action="Create" class="btn btn-primary">New order</a>
     </div>
 </div>
 
 <form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end">
-    <div class="col-md">
+    <div class="col-md-3">
         <label class="form-label small mb-1" for="search">Search</label>
         <input type="search"
                id="search"
@@ -38,17 +38,17 @@
             @foreach (var s in Model.Suppliers) { <option value="@s.Value" selected="@(Model.SupplierId?.ToString() == s.Value)">@s.Text</option> }
         </select>
     </div>
-    <div class="col-6 col-md-2">
+    <div class="col-6 col-md-1">
         <label class="form-label small mb-1" for="from">From</label>
         <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
     </div>
-    <div class="col-6 col-md-2">
+    <div class="col-6 col-md-1">
         <label class="form-label small mb-1" for="to">To</label>
         <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
         <span asp-validation-for="To" class="field-validation-error"></span>
     </div>
-    <div class="col-md-auto d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Filter</button>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
         @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline-secondary">Clear</a> }
     </div>
 </form>

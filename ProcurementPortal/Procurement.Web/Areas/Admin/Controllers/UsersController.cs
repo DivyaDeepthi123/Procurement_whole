@@ -161,7 +161,10 @@ public class UsersController : PortalController
         model.Username = current.Username;
 
         if (ModelState.IsValid && await TryUserActionAsync(() => _users.UpdateUserAsync(ActorId, id, model.ToDto())))
+        {
+            Success($"{model.FirstName} {model.LastName} was updated.");
             return RedirectToAction(nameof(Details), new { id });
+        }
 
         await FillListsAsync(model);
         return View(model);
@@ -173,20 +176,21 @@ public class UsersController : PortalController
     public async Task<IActionResult> Deactivate(int id, string? returnUrl)
     {
         var user = await _users.GetUserByIdAsync(ActorId, id);
-        // No success message for simple status changes: the Actions column shows the new state.
-        if (
-            await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id))
-            && user.RoleName == AppRoles.Manager
-            && (await ActiveEmployeesOfAsync(id)) > 0
-        )
-            TempData[ReassignFromKey] = id; // the next page asks to move the team
+        if (await TryUserActionWithMessageAsync(() => _users.DeactivateUserAsync(ActorId, id)))
+        {
+            Success($"{user.FullName} was deactivated.");
+            if (user.RoleName == AppRoles.Manager && (await ActiveEmployeesOfAsync(id)) > 0)
+                TempData[ReassignFromKey] = id; // the next page asks to move the team
+        }
         return BackTo(returnUrl, id);
     }
 
     [HttpPost]
     public async Task<IActionResult> Reactivate(int id, string? returnUrl)
     {
-        await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id));
+        var user = await _users.GetUserByIdAsync(ActorId, id);
+        if (await TryUserActionWithMessageAsync(() => _users.ReactivateUserAsync(ActorId, id)))
+            Success($"{user.FullName} was reactivated.");
         return BackTo(returnUrl, id);
     }
 
@@ -222,7 +226,9 @@ public class UsersController : PortalController
             return BackTo(returnUrl, id);
         }
 
-        await TryUserActionWithMessageAsync(() => _users.AssignManagerAsync(ActorId, id, managerId.Value));
+        UserDto.Response? updated = null;
+        if (await TryUserActionWithMessageAsync(async () => updated = await _users.AssignManagerAsync(ActorId, id, managerId.Value)))
+            Success($"{updated!.FullName} now reports to {updated.ManagerName}.");
         return BackTo(returnUrl, id);
     }
 
