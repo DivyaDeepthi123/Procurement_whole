@@ -65,6 +65,9 @@ public class RequestFormViewModel : IValidatableObject
 
     public List<RequestLineInput> Items { get; set; } = new();
 
+    // Started from the request cart: the cart is emptied once the request is created.
+    public bool FromCart { get; set; }
+
     public List<OfferOption> Offers { get; set; } = new();
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

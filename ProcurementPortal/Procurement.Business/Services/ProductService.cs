@@ -354,8 +354,13 @@ public class ProductService : IProductService
         // An inactive offer can't stay the preferred one.
         offer.IsActive = false;
         offer.IsPreferred = false;
+
+        // Also cancels the Pending requests for this supplier's offer of the product; both commit together.
+        await using var transaction = await _uow.BeginTransactionAsync();
+        var cancelled = await CancelPendingRequestsContainingAsync(_uow, offer.ProductId, offer.SupplierId, DateTime.Now);
         if (await TrySaveAsync(_uow, _logger) is { } saveError6)
             return ServiceResult.Conflict(saveError6);
+        await transaction.CommitAsync();
 
         _logger.LogInformation(
             "User {ActorId} deactivated supplier offer {ProductSupplierId}.",
@@ -363,9 +368,11 @@ public class ProductService : IProductService
             productSupplierId
         );
         return ServiceResult.Ok(
-            offer.QuantityInStock > 0
-                ? $"The offer from {label} was deactivated. Its {offer.QuantityInStock} unit(s) in stock stay recorded but can't be requested until it is added again."
-                : $"The offer from {label} was deactivated."
+            (
+                offer.QuantityInStock > 0
+                    ? $"The offer from {label} was deactivated. Its {offer.QuantityInStock} unit(s) in stock stay recorded but can't be requested until it is added again."
+                    : $"The offer from {label} was deactivated."
+            ) + CancelledRequestsNote(cancelled)
         );
     }
 
@@ -460,10 +467,16 @@ public class ProductService : IProductService
         if (product.IsActive == active)
             return ServiceResult.Ok($"'{product.ProductName}' is already {(active ? "active" : "inactive")}.");
 
+        var now = DateTime.Now;
         product.IsActive = active;
-        product.UpdatedAt = DateTime.Now;
+        product.UpdatedAt = now;
+
+        // Deactivating also cancels the Pending requests that contain the product; both commit together.
+        await using var transaction = await _uow.BeginTransactionAsync();
+        var cancelled = active ? 0 : await CancelPendingRequestsContainingAsync(_uow, productId, null, now);
         if (await TrySaveAsync(_uow, _logger) is { } saveError7)
             return ServiceResult.Conflict(saveError7);
+        await transaction.CommitAsync();
 
         _logger.LogInformation(
             "User {ActorId} {Action} product {ProductId}.",
@@ -471,7 +484,9 @@ public class ProductService : IProductService
             active ? "reactivated" : "deactivated",
             productId
         );
-        return ServiceResult.Ok($"'{product.ProductName}' was {(active ? "reactivated" : "deactivated")}.");
+        return ServiceResult.Ok(
+            $"'{product.ProductName}' was {(active ? "reactivated" : "deactivated")}.{CancelledRequestsNote(cancelled)}"
+        );
     }
 
     // Name and SKU (already cleaned) and category. Name and SKU must not match another product,

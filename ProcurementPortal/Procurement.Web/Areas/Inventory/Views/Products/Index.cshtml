@@ -9,7 +9,7 @@
         <h1>Products</h1>
         <p class="subtitle">Stock levels, reorder levels and suppliers</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">New product</a>
+    <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-2" title="Add a new product"><partial name="_IconPlus" />New product</a>
 </div>
 
 <form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
@@ -84,7 +84,7 @@
                                 @if (p.IsActive)
                                 {
                                     <form asp-action="Deactivate" asp-route-id="@p.ProductId" method="post"
-                                          data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog."
+                                          data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog. Any pending purchase requests that contain it will be cancelled."
                                           data-confirm-title="Deactivate product"
                                           data-confirm-button="Deactivate">
                                         <input type="hidden" name="returnUrl" value="@returnUrl" />

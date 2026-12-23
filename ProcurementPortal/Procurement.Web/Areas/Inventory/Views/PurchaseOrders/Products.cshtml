@@ -6,7 +6,6 @@
 <div class="page-header">
     <div>
         <h1>New order</h1>
-        <p class="subtitle">Add products to the cart, then place the orders from the cart.</p>
     </div>
     <a asp-action="Cart" class="btn btn-outline-primary">View cart</a>
 </div>
@@ -57,7 +56,6 @@
                         <th>Product</th>
                         <th class="text-end">In stock</th>
                         <th class="text-end">Reorder level</th>
-                        <th class="text-end">Suggested qty</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -71,7 +69,6 @@
                             </td>
                             <td class="text-end @(p.IsLow ? "text-danger fw-semibold" : "")">@p.AvailableQuantity</td>
                             <td class="text-end">@p.ReorderLevel</td>
-                            <td class="text-end">@(p.IsLow ? p.Offers.First().SuggestedQuantity.ToString() : "—")</td>
                             <td class="table-actions">
                                 <button type="button" class="btn btn-sm btn-primary"
                                         data-bs-toggle="modal" data-bs-target="#addToCart-@p.ProductId">Add to cart</button>
@@ -117,15 +114,11 @@
                     <div class="mb-3">
                         <label for="quantity-@p.ProductId" class="form-label">Quantity</label>
                         <input id="quantity-@p.ProductId" name="quantity" type="number" min="1" step="1"
-                               value="@first.SuggestedQuantity" class="form-control" required />
-                        @if (p.IsLow)
-                        {
-                            <div class="form-text">Suggested: reorder level × 2 − total stock (@p.ReorderLevel × 2 − @p.AvailableQuantity).</div>
-                        }
+                               value="1" class="form-control" required />
                     </div>
                     <div class="d-flex justify-content-between align-items-center border-top pt-3">
                         <span class="fw-semibold">Total amount</span>
-                        <span class="fs-5 fw-semibold" data-line-amount>@((first.SupplierPrice * first.SuggestedQuantity).ToString("N2"))</span>
+                        <span class="fs-5 fw-semibold" data-line-amount>@first.SupplierPrice.ToString("N2")</span>
                     </div>
                 </div>
                 <div class="modal-footer">

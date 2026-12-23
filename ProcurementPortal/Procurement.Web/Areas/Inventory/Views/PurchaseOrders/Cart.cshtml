@@ -1,13 +1,11 @@
 @model CartViewModel
 @{
     ViewData["Title"] = "Cart";
-    var supplierCount = Model.BySupplier.Count();
 }
 
 <div class="page-header">
     <div>
         <h1>Cart</h1>
-        <p class="subtitle">Placing the cart creates one purchase order per supplier. The cart is emptied when you sign out.</p>
     </div>
 </div>
 
@@ -15,11 +13,17 @@
 {
     <div class="card">
         <partial name="_EmptyState"
-                 model="@(new EmptyStateModel("Your cart is empty", "Add products from the New order page.", "New order", Url.Action("Create")))" />
+                 model="@(new EmptyStateModel("Your cart is empty", null, "New order", Url.Action("Create")))" />
     </div>
 }
 else
 {
+    @if (Model.Unavailable.Count > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            Some items in your cart can no longer be ordered. Remove them before placing the order.
+        </div>
+    }
     <div id="cart">
         @foreach (var g in Model.BySupplier)
         {
@@ -46,6 +50,10 @@ else
                                     <td>
                                         <span class="fw-semibold">@l.ProductName</span>
                                         <div class="small text-muted">@l.SKU</div>
+                                        @if (Model.Unavailable.Contains(l.ProductSupplierId))
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mt-1">No longer available</span>
+                                        }
                                     </td>
                                     <td class="text-end">@l.UnitPrice.ToString("N2")</td>
                                     <td class="text-end">
@@ -81,9 +89,9 @@ else
           data-confirm-title="Empty cart"
           data-confirm-button="Empty cart"></form>
     <form asp-action="PlaceOrders" method="post" id="placeOrdersForm" class="d-none"
-          data-confirm="Place @supplierCount purchase @(supplierCount == 1 ? "order" : "orders") for a total of @Model.Total.ToString("N2")?"
-          data-confirm-title="Place orders"
-          data-confirm-button="Place @(supplierCount == 1 ? "order" : "orders")"
+          data-confirm="Place the order for a total of @Model.Total.ToString("N2")?"
+          data-confirm-title="Place order"
+          data-confirm-button="Place order"
           data-confirm-variant="primary"></form>
 
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
@@ -92,7 +100,7 @@ else
             <button type="submit" form="emptyCartForm" class="btn btn-outline-danger">Empty cart</button>
             <a asp-action="Create" class="btn btn-outline-primary">Edit cart</a>
             <button type="submit" form="placeOrdersForm" class="btn btn-primary">
-                Place @(supplierCount == 1 ? "order" : $"{supplierCount} orders")
+                Place order
             </button>
         </div>
     </div>

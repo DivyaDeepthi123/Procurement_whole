@@ -78,7 +78,7 @@ public class PurchaseOrdersController : ApiControllerBase
         return this.ToActionResult(await _orders.ReceivePurchaseOrderAsync(ActorId, id));
     }
 
-    /// <summary>Products below their reorder level, grouped by supplier, with a suggested quantity. Creates nothing.</summary>
+    /// <summary>Products below their reorder level, grouped by supplier. Creates nothing.</summary>
     [HttpGet("reorder-suggestions")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetReorderSuggestions()

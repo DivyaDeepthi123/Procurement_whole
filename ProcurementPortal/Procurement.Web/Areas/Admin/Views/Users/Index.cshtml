@@ -7,7 +7,6 @@
 <div class="page-header">
     <div>
         <h1>Users</h1>
-        <p class="subtitle">Managers, employees and inventory admins</p>
     </div>
     <a asp-action="Create" class="btn btn-primary btn-icon" title="Create user" aria-label="Create user">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 16 16" fill="none"
@@ -86,21 +85,16 @@
                                    class="fw-semibold text-decoration-none">@u.FullName</a>
                                 <div class="small text-muted">@u.Email</div>
                             </td>
-                            <td><code>@u.Username</code></td>
-                            <td>@AppRoles.Label(u.RoleName)</td>
                             <td>
-                                @if (u.NeedsManager)
+                                <code>@u.Username</code>
+                                @if (u.MustChangePassword && u.IsActive)
                                 {
-                                    <button type="button" class="btn btn-sm btn-needs-manager"
-                                            data-bs-toggle="modal" data-bs-target="#assignManagerModal"
-                                            data-user-id="@u.UserId" data-user-name="@u.FullName"
-                                            title="@(u.ManagerName is null ? "No manager assigned." : $"{u.ManagerName} was deactivated.") Click to assign a new manager.">Needs manager</button>
-                                }
-                                else
-                                {
-                                    @(u.ManagerName ?? "–")
+                                    <span class="badge bg-light text-body border ms-1"
+                                          title="Has not changed the temporary password yet">Temp. password</span>
                                 }
                             </td>
+                            <td>@AppRoles.Label(u.RoleName)</td>
+                            <td>@(u.ManagerName ?? "–")</td>
                             <td class="table-actions">
                                 @if (!isAdmin)
                                 {
@@ -113,7 +107,7 @@
                                     if (u.IsActive)
                                     {
                                         <form asp-action="Deactivate" asp-route-id="@u.UserId" method="post"
-                                              data-confirm="Deactivate @u.FullName? They will no longer be able to sign in."
+                                              data-confirm="Deactivate @u.FullName? They will no longer be able to sign in.@(u.RoleName == "Employee" ? " Their pending purchase requests will be cancelled." : "")"
                                               data-confirm-title="Deactivate user" data-confirm-button="Deactivate">
                                             <input type="hidden" name="returnUrl" value="@returnUrl" />
                                             <button type="submit"
@@ -142,12 +136,3 @@
     }
 </div>
 <partial name="_Pager" model="Model.Pager" />
-
-@if (ViewData["AssignManager"] is AssignManagerViewModel assignManager)
-{
-    <partial name="_AssignManagerModal" model="assignManager" />
-}
-@if (ViewData["ReassignTeam"] is ReassignTeamViewModel reassignTeam)
-{
-    <partial name="_ReassignTeamModal" model="reassignTeam" />
-}

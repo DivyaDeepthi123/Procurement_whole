@@ -19,7 +19,12 @@
         <h1>@Model.OrderNumber</h1>
         <p class="subtitle">
             <partial name="_StatusBadge"
-                     model="Model.Status" /> · @Model.SupplierName · created @Model.CreatedAt.ToString("d MMM yyyy") by @Model.CreatedByName</p>
+                     model="Model.Status" /> · @Model.SupplierName · ordered @Model.CreatedAt.ToString("d MMM yyyy") by @Model.CreatedByName
+            @if (Model.Status == "Fulfilled" && Model.UpdatedAt.HasValue)
+            {
+                <span> · received @Model.UpdatedAt.Value.ToString("d MMM yyyy")</span>
+            }
+        </p>
     </div>
     @if (open)
     {
@@ -31,7 +36,7 @@
                   data-confirm-variant="success">
                 <button type="submit" class="btn btn-success">Mark fulfilled</button>
             </form>
-            <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline-primary">Edit</a>
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editQuantities">Edit</button>
             <form asp-action="Cancel" asp-route-id="@Model.PurchaseOrderId" method="post"
                   data-confirm="Cancel purchase order @Model.OrderNumber? This can't be undone."
                   data-confirm-title="Cancel order"
@@ -80,4 +85,83 @@
     </div>
 </div>
 
+@if (open)
+{
+    @* Edit quantities: only the products already on this order. 0 removes a line; a line can't go below what was received. *@
+    <div class="modal fade" id="editQuantities" tabindex="-1" aria-labelledby="editQuantitiesTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <form asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" method="post" class="modal-content edit-quantities">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editQuantitiesTitle">Edit quantities · @Model.OrderNumber</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-end">Unit price</th>
+                                    <th style="width:9rem">Quantity</th>
+                                    <th class="text-end">Line total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var n = 0; n < Model.Items.Count; n++)
+                                {
+                                    var i = Model.Items[n];
+                                    <tr data-price="@i.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        <td>
+                                            <input type="hidden" name="Lines[@n].ProductId" value="@i.ProductId" />
+                                            <span class="fw-semibold">@i.ProductName</span>
+                                            <div class="small text-muted">@i.SKU @(i.QuantityReceived > 0 ? $"· {i.QuantityReceived} received" : "")</div>
+                                        </td>
+                                        <td class="text-end">@i.UnitPrice.ToString("N2")</td>
+                                        <td>
+                                            <input type="number" name="Lines[@n].Quantity" value="@i.QuantityOrdered"
+                                                   min="@i.QuantityReceived" step="1" class="form-control" required
+                                                   aria-label="Quantity of @i.ProductName" />
+                                        </td>
+                                        <td class="text-end" data-line-total>@i.TotalPrice.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" class="text-end">Total</th>
+                                    <th class="text-end" data-grand-total>@Model.TotalAmount.ToString("N2")</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="form-text mt-2">Set a quantity to 0 to remove that product from the order.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Discard</button>
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
+    @section Scripts {
+        <script>
+            // Edit quantities pop-up: line total = unit price x quantity, and the order total.
+            $(function () {
+                function money(n) {
+                    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                $('form.edit-quantities').on('input change', 'input[type="number"]', function () {
+                    var $form = $(this).closest('form'), total = 0;
+                    $form.find('tbody tr').each(function () {
+                        var qty = parseInt($(this).find('input[type="number"]').val(), 10);
+                        var line = (qty > 0 ? qty : 0) * (parseFloat($(this).data('price')) || 0);
+                        total += line;
+                        $(this).find('[data-line-total]').text(money(line));
+                    });
+                    $form.find('[data-grand-total]').text(money(total));
+                });
+            });
+        </script>
+    }
+}

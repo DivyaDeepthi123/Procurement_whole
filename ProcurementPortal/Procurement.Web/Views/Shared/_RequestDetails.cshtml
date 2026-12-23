@@ -41,7 +41,16 @@
                 }
                 else if (Model.Status == "Cancelled")
                 {
-                    <p class="text-muted mb-0">The request was cancelled by the employee before a decision was made.</p>
+                    @* A reason is saved only when the system cancelled it (an item was deactivated). *@
+                    @if (string.IsNullOrWhiteSpace(Model.ApprovalComments))
+                    {
+                        <p class="text-muted mb-0">The request was cancelled by the employee before a decision was made.</p>
+                    }
+                    else
+                    {
+                        <div class="small text-muted mb-1">Cancellation reason</div>
+                        <p class="mb-0" style="white-space:pre-line">@Model.ApprovalComments</p>
+                    }
                 }
                 else
                 {

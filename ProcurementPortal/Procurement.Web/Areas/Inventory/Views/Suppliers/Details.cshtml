@@ -24,13 +24,14 @@
             <a asp-controller="PurchaseOrders"
                asp-action="Create"
                asp-route-supplierId="@Model.SupplierId"
-               class="btn btn-primary">New purchase order</a>
+               class="btn btn-primary d-inline-flex align-items-center gap-2"
+               title="Create a new purchase order from this supplier"><partial name="_IconPlus" />New purchase order</a>
         }
         <a asp-action="Edit" asp-route-id="@Model.SupplierId" class="btn btn-outline-primary">Edit</a>
         @if (Model.IsActive)
         {
             <form asp-action="Deactivate" asp-route-id="@Model.SupplierId" method="post"
-                  data-confirm="Deactivate @Model.SupplierName? Its offers will no longer appear in the employee catalog."
+                  data-confirm="Deactivate @Model.SupplierName? Its offers will no longer appear in the employee catalog. Any pending purchase requests with items from this supplier will be cancelled."
                   data-confirm-title="Deactivate supplier"
                   data-confirm-button="Deactivate">
                 <button type="submit" class="btn btn-outline-danger">Deactivate</button>

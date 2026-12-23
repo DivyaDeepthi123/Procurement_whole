@@ -103,6 +103,15 @@ public class ApprovalService : IApprovalService
                 $"Request {request.RequestNumber} is already {request.Status} and can't be {newStatus.ToLowerInvariant()}."
             );
 
+        // Approving issues stock, so every product and supplier on the request must still be active. Rejecting is always
+        // allowed, so a request that can no longer be approved can still be closed.
+        if (newStatus == "Approved")
+        {
+            var inactiveError = CheckStillActive(request);
+            if (inactiveError is not null)
+                return ServiceResult.Conflict(inactiveError);
+        }
+
         var now = DateTime.Now;
         try
         {
@@ -196,10 +205,27 @@ public class ApprovalService : IApprovalService
 
     // ================================================================ Helpers
 
-    // The request (with Employee and items) only if its employee reports to the actor; otherwise null.
+    // Every line's product, supplier and supplier offer must still be active to approve. (A deactivated
+    // employee's requests never get this far: GetTeamRequestAsync hides them.)
+    private static string? CheckStillActive(PurchaseRequest request)
+    {
+        foreach (var item in request.Items)
+        {
+            if (!item.Product.IsActive)
+                return $"'{item.Product.ProductName}' has been deactivated, so request {request.RequestNumber} can't be approved. You can reject it.";
+            if (!item.Supplier.IsActive || !item.ProductSupplier.IsActive)
+                return $"'{item.Product.ProductName}' from {item.Supplier.SupplierName} is no longer available, so request {request.RequestNumber} can't be approved. You can reject it.";
+        }
+        return null;
+    }
+
+    // The request (with Employee and items) only if its employee is active and reports to the actor; otherwise
+    // null. A deactivated employee's requests are hidden from the manager like missing ones.
     private async Task<PurchaseRequest?> GetTeamRequestAsync(int actorId, int requestId)
     {
         var request = await _uow.PurchaseRequests.GetWithDetailsAsync(requestId);
-        return request is not null && request.Employee.ManagerId == actorId ? request : null;
+        return request is not null && request.Employee.ManagerId == actorId && request.Employee.IsActive
+            ? request
+            : null;
     }
 }

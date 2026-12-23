@@ -5,7 +5,8 @@
             <tr>
                 <th>Order</th>
                 <th>Supplier</th>
-                <th>Created</th>
+                <th>Ordered</th>
+                <th>Received</th>
                 <th>Created by</th>
                 <th class="text-end">Total</th>
                 <th>Status</th>
@@ -21,7 +22,9 @@
                         <span class="fw-semibold">@o.OrderNumber</span>
                     </td>
                     <td>@o.SupplierName</td>
-                    <td>@o.CreatedAt.ToString("d MMM yyyy")</td>
+                    <td class="text-nowrap">@o.CreatedAt.ToString("d MMM yyyy")</td>
+                    @* A Fulfilled order is final, so its last change (UpdatedAt) is when it was received. *@
+                    <td class="text-nowrap">@(o.Status == "Fulfilled" && o.UpdatedAt.HasValue ? o.UpdatedAt.Value.ToString("d MMM yyyy") : "—")</td>
                     <td>@o.CreatedByName</td>
                     <td class="text-end">@o.TotalAmount.ToString("N2")</td>
                     <td><partial name="_StatusBadge" model="o.Status" /></td>
@@ -29,7 +32,7 @@
                         <a asp-controller="PurchaseOrders"
                            asp-action="Details"
                            asp-route-id="@o.PurchaseOrderId"
-                           class="btn btn-sm btn-outline-primary">@(o.Status == "Ordered" ? "Receive / manage" : "View")</a>
+                           class="btn btn-sm btn-outline-primary">@(o.Status == "Ordered" ? "Manage" : "View")</a>
                     </td>
                 </tr>
             }

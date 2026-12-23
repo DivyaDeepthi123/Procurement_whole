@@ -185,28 +185,28 @@ public class HomeController : PortalController
                 var mine = await requests.GetMyRequestsAsync(ActorId);
                 model.Stats.Add(
                     new StatTile(
-                        "Pending",
+                        "Pending purchase requests",
                         mine.Count(r => r.Status == "Pending"),
                         Url.Action("Index", "Requests", new { area = "Employee", status = "Pending" })
                     )
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Approved",
+                        "Approved purchase requests",
                         mine.Count(r => r.Status == "Approved"),
                         Url.Action("Index", "Requests", new { area = "Employee", status = "Approved" })
                     )
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Cancelled",
+                        "Cancelled purchase requests",
                         mine.Count(r => r.Status == "Cancelled"),
                         Url.Action("Index", "Requests", new { area = "Employee", status = "Cancelled" })
                     )
                 );
                 model.Stats.Add(
                     new StatTile(
-                        "Rejected",
+                        "Rejected purchase requests",
                         mine.Count(r => r.Status == "Rejected"),
                         Url.Action("Index", "Requests", new { area = "Employee", status = "Rejected" })
                     )

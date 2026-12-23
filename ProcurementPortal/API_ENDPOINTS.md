@@ -1108,7 +1108,7 @@ No body.
 GET https://localhost:7223/api/purchase-orders/reorder-suggestions
 ```
 
-The suggested quantity is (reorder level × 2) − stock, and never less than 1. Nothing is created.
+Products whose stock is below their reorder level, grouped by supplier. Nothing is created.
 
 **Response 200**
 
@@ -1127,8 +1127,7 @@ The suggested quantity is (reorder level × 2) − stock, and never less than 1.
           "supplierPrice": 125.00,
           "isPreferred": true,
           "availableQuantity": 4,
-          "reorderLevel": 15,
-          "suggestedQuantity": 26
+          "reorderLevel": 15
         }
       ]
     }

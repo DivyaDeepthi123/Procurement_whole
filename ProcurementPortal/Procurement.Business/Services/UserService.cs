@@ -298,11 +298,28 @@ public class UserService : IUserService
             return;
 
         // A Manager can be deactivated while employees still report to them: those employees keep the
-        // link (so reactivating the manager restores the team) and show "Needs manager" until the
-        // SystemAdmin moves them with ReassignTeamAsync or AssignManagerAsync.
+        // link for now and show "Needs manager" until the SystemAdmin moves them with ReassignTeamAsync or
+        // AssignManagerAsync. Reactivating the manager does NOT give the team back: employees still linked
+        // to them then are moved to the SystemAdmin (see ReactivateUserAsync).
+        var now = DateTime.Now;
         user.IsActive = false;
-        user.UpdatedAt = DateTime.Now;
+        user.UpdatedAt = now;
+
+        // An Employee's Pending requests are cancelled with them (nobody can approve them any more: the manager
+        // no longer sees a deactivated employee's requests). Both commit together. Stock was never issued for a
+        // Pending request, so nothing goes back to stock.
+        await using var transaction = await _uow.BeginTransactionAsync();
+        if (RoleOf(user) == "Employee")
+        {
+            foreach (var request in await _uow.PurchaseRequests.GetByEmployeeAsync(user.UserId, "Pending"))
+                await _uow.PurchaseRequests.TryCancelPendingAsync(
+                    request.RequestId,
+                    "Cancelled automatically: the employee's account was deactivated.",
+                    now
+                );
+        }
         await SaveAsync();
+        await transaction.CommitAsync();
     }
 
     public async Task ReactivateUserAsync(int actorId, int targetId)

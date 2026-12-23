@@ -58,5 +58,8 @@ public class CartViewModel
     public IEnumerable<IGrouping<int, CartLine>> BySupplier =>
         Lines.GroupBy(l => l.SupplierId).OrderBy(g => g.First().SupplierName);
     public decimal Total => Lines.Sum(l => l.Total);
+
+    // ProductSupplierIds that can no longer be ordered (offer, product or supplier deactivated).
+    public HashSet<int> Unavailable { get; set; } = new();
 }
 

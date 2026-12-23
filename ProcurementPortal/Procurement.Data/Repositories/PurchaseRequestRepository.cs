@@ -75,8 +75,9 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
         var query = DbSet.AsNoTracking().Include(pr => pr.Employee).Include(pr => pr.Approver).AsQueryable();
         if (employeeId.HasValue)
             query = query.Where(pr => pr.EmployeeId == employeeId.Value);
+        // A manager's view: only requests of active team members (a deactivated employee's requests are hidden).
         if (managerId.HasValue)
-            query = query.Where(pr => pr.Employee.ManagerId == managerId.Value);
+            query = query.Where(pr => pr.Employee.ManagerId == managerId.Value && pr.Employee.IsActive);
         if (!string.IsNullOrEmpty(status))
             query = query.Where(pr => pr.Status == status);
         if (from.HasValue)
@@ -103,7 +104,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
             .Include(pr => pr.Items)
             .ThenInclude(i => i.Product)
             .AsSplitQuery()
-            .Where(pr => pr.Status == "Pending" && pr.Employee.ManagerId == managerId)
+            .Where(pr => pr.Status == "Pending" && pr.Employee.ManagerId == managerId && pr.Employee.IsActive)
             .OrderBy(pr => pr.CreatedAt)
             .ToListAsync();
 
@@ -132,7 +133,7 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
             .AsNoTracking()
             .Include(pr => pr.Employee)
             .Include(pr => pr.Approver)
-            .Where(pr => pr.ApproverId == approverId)
+            .Where(pr => pr.ApproverId == approverId && pr.Employee.IsActive)
             .OrderByDescending(pr => pr.UpdatedAt)
             .ToListAsync();
 
@@ -142,6 +143,34 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
             .Where(pr => pr.RequestId == requestId && pr.Status == fromStatus)
             .ExecuteUpdateAsync(set =>
                 set.SetProperty(pr => pr.Status, toStatus).SetProperty(pr => pr.UpdatedAt, (DateTime?)updatedAt)
+            );
+        return rows == 1;
+    }
+
+    public Task<List<PurchaseRequest>> GetPendingContainingAsync(int? productId, int? supplierId) =>
+        DbSet
+            .AsNoTracking()
+            .Include(pr => pr.Items)
+            .ThenInclude(i => i.Product)
+            .Include(pr => pr.Items)
+            .ThenInclude(i => i.Supplier)
+            .AsSplitQuery()
+            .Where(pr =>
+                pr.Status == "Pending"
+                && pr.Items.Any(i =>
+                    (productId == null || i.ProductId == productId) && (supplierId == null || i.SupplierId == supplierId)
+                )
+            )
+            .ToListAsync();
+
+    public async Task<bool> TryCancelPendingAsync(int requestId, string reason, DateTime cancelledAt)
+    {
+        var rows = await DbSet
+            .Where(pr => pr.RequestId == requestId && pr.Status == "Pending")
+            .ExecuteUpdateAsync(set =>
+                set.SetProperty(pr => pr.Status, "Cancelled")
+                    .SetProperty(pr => pr.ApprovalComments, reason)
+                    .SetProperty(pr => pr.UpdatedAt, (DateTime?)cancelledAt)
             );
         return rows == 1;
     }

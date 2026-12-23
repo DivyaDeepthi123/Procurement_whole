@@ -8,7 +8,7 @@
         <h1>Product catalog</h1>
         <p class="subtitle">Each row is one supplier's offer for a product, with its price</p>
     </div>
-    <a asp-controller="Requests" asp-action="Create" class="btn btn-primary">New purchase request</a>
+    <a asp-controller="Requests" asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-2" title="Create a new purchase request"><partial name="_IconPlus" />New purchase request</a>
 </div>
 
 <form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
@@ -84,10 +84,16 @@
                             <td class="text-end">
                                 @if (i.InStock)
                                 {
-                                    <a asp-controller="Requests"
-                                       asp-action="Create"
-                                       asp-route-offer="@i.ProductSupplierId"
-                                       class="btn btn-sm btn-outline-primary">Request</a>
+                                    <form asp-controller="Cart" asp-action="Add" method="post"
+                                          class="d-inline-flex gap-1 align-items-center justify-content-end">
+                                        <input type="hidden" name="productSupplierId" value="@i.ProductSupplierId" />
+                                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                        <input type="number" name="quantity" value="1" min="1" max="100000" step="1" required
+                                               class="form-control form-control-sm text-end" style="width:5rem"
+                                               aria-label="Quantity of @i.ProductName from @i.SupplierName" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap"
+                                                title="Add @i.ProductName from @i.SupplierName to your cart">Add to cart</button>
+                                    </form>
                                 }
                             </td>
                         </tr>

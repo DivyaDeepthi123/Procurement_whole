@@ -111,6 +111,22 @@ public class PurchaseRequestService : IPurchaseRequestService
             return accessError;
         var request = found!;
 
+        var changed = false;
+
+        // Description: only when sent (null keeps it); an empty one removes it.
+        if (dto.Description is not null)
+        {
+            var description = CleanOptional(dto.Description);
+            var descriptionError = CheckOptional(description, "Description", DescriptionMaxLength);
+            if (descriptionError is not null)
+                return ServiceResult.Fail(descriptionError);
+            if (description != request.Description)
+            {
+                request.Description = description;
+                changed = true;
+            }
+        }
+
         var (offers, linesError) = await LoadOffersAsync(dto.Items);
         if (linesError is not null)
             return ServiceResult.Fail(linesError);
@@ -119,7 +135,6 @@ public class PurchaseRequestService : IPurchaseRequestService
         var previous = request.Items.ToDictionary(i => i.ProductSupplier.ProductSupplierId, i => i.Quantity);
 
         var keep = new List<PurchaseRequestItem>();
-        var changed = false;
         foreach (var (offer, quantity) in offers)
         {
             var item = request.Items.FirstOrDefault(i =>

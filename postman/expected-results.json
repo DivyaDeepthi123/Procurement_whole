@@ -1,0 +1,913 @@
+[
+  {
+    "folder": "00 - Login",
+    "name": "Login - SystemAdmin",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Logged in.\" (or the must-change-password message when mustChangePassword is true)",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {
+      "data.role": "SystemAdmin"
+    },
+    "documentSection": "1.1"
+  },
+  {
+    "folder": "00 - Login",
+    "name": "Login - InventoryAdmin",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Logged in.\" (or the must-change-password message when mustChangePassword is true)",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {
+      "data.role": "InventoryAdmin"
+    },
+    "documentSection": "1.1"
+  },
+  {
+    "folder": "00 - Login",
+    "name": "Login - Manager",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Logged in.\" (or the must-change-password message when mustChangePassword is true)",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {
+      "data.role": "Manager"
+    },
+    "documentSection": "1.1"
+  },
+  {
+    "folder": "00 - Login",
+    "name": "Login - Employee",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Logged in.\" (or the must-change-password message when mustChangePassword is true)",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {
+      "data.role": "Employee"
+    },
+    "documentSection": "1.1"
+  },
+  {
+    "folder": "01 - Public",
+    "name": "Login - wrong password",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 401,
+    "expectedMessage": "401 \"Invalid username or password.\"",
+    "expectedMessageContains": "Invalid username or password.",
+    "keyExpectedValues": {},
+    "documentSection": "1.1"
+  },
+  {
+    "folder": "01 - Public",
+    "name": "Login - missing fields",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/auth/login",
+    "expectedStatus": 400,
+    "expectedMessage": "",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Validation error)"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "List users",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users",
+    "expectedStatus": 200,
+    "expectedMessage": "\"2 user(s).\"",
+    "expectedMessageContains": "user(s)",
+    "keyExpectedValues": {
+      "data": "<list>"
+    },
+    "documentSection": "3.2"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "List users - filtered",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users?roleId=4&isActive=true",
+    "expectedStatus": 200,
+    "expectedMessage": "",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {},
+    "documentSection": "3.2"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Create user - Manager",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/users",
+    "expectedStatus": 201,
+    "expectedMessage": "\"User Anil Sharma was created. Give them the username and temporary password.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {
+      "data.roleName": "Manager",
+      "data.mustChangePassword": true
+    },
+    "documentSection": "3.1"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Create user - Employee",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/users",
+    "expectedStatus": 201,
+    "expectedMessage": "\"User Anil Sharma was created. Give them the username and temporary password.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {
+      "data.roleName": "Employee",
+      "data.mustChangePassword": true
+    },
+    "documentSection": "3.1"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Get user",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users/{{createdEmployeeId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User details.\"",
+    "expectedMessageContains": "User details.",
+    "keyExpectedValues": {},
+    "documentSection": "3.3"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Update user",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/users/{{createdEmployeeId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User Anil Sharma was updated.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "3.4"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Deactivate user (test Manager)",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/users/{{createdManagerId}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User 5 is deactivated.\"",
+    "expectedMessageContains": "is deactivated",
+    "keyExpectedValues": {
+      "data": null
+    },
+    "documentSection": "3.5"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "Reactivate user (test Manager)",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/users/{{createdManagerId}}/reactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User 5 is active.\"",
+    "expectedMessageContains": "is active",
+    "keyExpectedValues": {
+      "data": null
+    },
+    "documentSection": "3.6"
+  },
+  {
+    "folder": "02 - SystemAdmin",
+    "name": "All purchase requests (read only)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-requests",
+    "expectedStatus": 200,
+    "expectedMessage": "\"3 request(s).\"",
+    "expectedMessageContains": "request(s)",
+    "keyExpectedValues": {},
+    "documentSection": "8.6"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create category",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/categories",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Category 'Office Supplies' was created.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "3a.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "List categories",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/categories",
+    "expectedStatus": 200,
+    "expectedMessage": "\"2 category(ies).\"",
+    "expectedMessageContains": "category(ies)",
+    "keyExpectedValues": {},
+    "documentSection": "3a.2"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Get category",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Category details.\"",
+    "expectedMessageContains": "Category details.",
+    "keyExpectedValues": {},
+    "documentSection": "3a.3"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Rename category",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Category 'Office Supplies' was renamed to 'Stationery & Office Supplies'.\"",
+    "expectedMessageContains": "was renamed",
+    "keyExpectedValues": {},
+    "documentSection": "3a.4"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Deactivate category",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/categories/{{categoryId}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Category 'Office Supplies' was deactivated. Its products keep it, but it can't be chosen for products any more.\"",
+    "expectedMessageContains": "was deactivated",
+    "keyExpectedValues": {},
+    "documentSection": "3a.5"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Reactivate category",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/categories/{{categoryId}}/reactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Category 'Office Supplies' was reactivated.\"",
+    "expectedMessageContains": "was reactivated",
+    "keyExpectedValues": {},
+    "documentSection": "3a.6"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create supplier",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/suppliers",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Supplier 'ABC Traders' was created.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "4.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create second supplier",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/suppliers",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Supplier 'ABC Traders' was created.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {},
+    "documentSection": "4.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "List suppliers",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/suppliers?search=Postman Supplier {{runId}}&isActive=true",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 supplier(s).\"",
+    "expectedMessageContains": "supplier(s)",
+    "keyExpectedValues": {},
+    "documentSection": "4.2"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Get supplier",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Supplier details.\"",
+    "expectedMessageContains": "Supplier details.",
+    "keyExpectedValues": {},
+    "documentSection": "4.3"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Update supplier",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Supplier 'ABC Traders' was updated.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "4.4"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Deactivate supplier",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/suppliers/{{supplier2Id}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"'ABC Traders' was deactivated.\"",
+    "expectedMessageContains": "was deactivated",
+    "keyExpectedValues": {},
+    "documentSection": "4.5"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Reactivate supplier",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/suppliers/{{supplier2Id}}/reactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"'ABC Traders' was reactivated.\"",
+    "expectedMessageContains": "was reactivated",
+    "keyExpectedValues": {},
+    "documentSection": "4.6"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create product",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/products",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Product 'Steel Pipe 2 inch' was created.\"",
+    "expectedMessageContains": "was created",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "5.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "List products",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/products?search=PM-{{runId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 product(s).\"",
+    "expectedMessageContains": "product(s)",
+    "keyExpectedValues": {},
+    "documentSection": "5.2"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Get product",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/products/{{productId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Product details.\"",
+    "expectedMessageContains": "Product details.",
+    "keyExpectedValues": {
+      "data.availableQuantity": 0
+    },
+    "documentSection": "5.3"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Update product",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/products/{{productId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Product 'Steel Pipe 2 inch (galvanised)' was updated.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "5.4"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Add supplier to product",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/products/{{productId}}/suppliers",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Supplier was added to 'Steel Pipe 2 inch'.\"",
+    "expectedMessageContains": "was added",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "5.7"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Update offer price",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/products/offers/{{offer2Id}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"The price was updated for 'Steel Pipe 2 inch' from 'ABC Traders'.\"",
+    "expectedMessageContains": "price was updated",
+    "keyExpectedValues": {},
+    "documentSection": "5.8"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Set preferred offer",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/products/offers/{{offer2Id}}/set-preferred",
+    "expectedStatus": 200,
+    "expectedMessage": "",
+    "expectedMessageContains": "preferred supplier",
+    "keyExpectedValues": {},
+    "documentSection": ""
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Deactivate supplier offer",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/products/offers/{{offer2Id}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"The offer from 'XYZ Supplies' for 'Steel Pipe 2 inch' was deactivated.\"",
+    "expectedMessageContains": "was deactivated",
+    "keyExpectedValues": {},
+    "documentSection": "5.9"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Deactivate product",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/products/{{productId}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"'Steel Pipe 2 inch' was deactivated.\"",
+    "expectedMessageContains": "was deactivated",
+    "keyExpectedValues": {},
+    "documentSection": "5.5"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Reactivate product",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/products/{{productId}}/reactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"'Steel Pipe 2 inch' was reactivated.\"",
+    "expectedMessageContains": "was reactivated",
+    "keyExpectedValues": {},
+    "documentSection": "5.6"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create purchase order",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-orders",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Purchase order PO-2026-0001 was placed with ABC Traders. Total: 6,250.00.\"",
+    "expectedMessageContains": "was placed",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "6.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "List purchase orders",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-orders?status=Ordered&supplierId={{supplierId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 purchase order(s).\"",
+    "expectedMessageContains": "purchase order(s)",
+    "keyExpectedValues": {},
+    "documentSection": "6.2"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Get purchase order",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Purchase order details.\"",
+    "expectedMessageContains": "Purchase order details.",
+    "keyExpectedValues": {
+      "data.status": "Ordered"
+    },
+    "documentSection": "6.3"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Update purchase order",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Purchase order PO-2026-0001 was updated. New total: 7,500.00.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "6.4"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Receive purchase order",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/receive",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Purchase order PO-2026-0001 was received: 60 unit(s) added to stock.\"",
+    "expectedMessageContains": "12 unit(s) added to stock",
+    "keyExpectedValues": {},
+    "documentSection": "6.5"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Create second purchase order (to cancel)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-orders",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Purchase order PO-2026-0001 was placed with ABC Traders. Total: 6,250.00.\"",
+    "expectedMessageContains": "was placed",
+    "keyExpectedValues": {},
+    "documentSection": "6.1"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Cancel purchase order",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-orders/{{purchaseOrder2Id}}/cancel",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Purchase order PO-2026-0001 was cancelled.\"",
+    "expectedMessageContains": "was cancelled",
+    "keyExpectedValues": {},
+    "documentSection": "6.6"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Reorder suggestions",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-orders/reorder-suggestions",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 supplier(s) with products to reorder.\"",
+    "expectedMessageContains": "supplier(s) with products to reorder",
+    "keyExpectedValues": {},
+    "documentSection": "6.7"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Stock reorder list",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/stock/reorder-list",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 item(s) below the reorder level.\"",
+    "expectedMessageContains": "below the reorder level",
+    "keyExpectedValues": {},
+    "documentSection": "7.2"
+  },
+  {
+    "folder": "03 - InventoryAdmin",
+    "name": "Stock transactions",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/stock/transactions?productId={{productId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"2 transaction(s).\"",
+    "expectedMessageContains": "transaction(s)",
+    "keyExpectedValues": {},
+    "documentSection": "7.3"
+  },
+  {
+    "folder": "04 - Any logged-in user",
+    "name": "Get my profile",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/account/profile",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Your profile.\"",
+    "expectedMessageContains": "Your profile.",
+    "keyExpectedValues": {},
+    "documentSection": "2.1"
+  },
+  {
+    "folder": "04 - Any logged-in user",
+    "name": "Update my profile (same values)",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/account/profile",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Your profile was updated.\"",
+    "expectedMessageContains": "Your profile was updated.",
+    "keyExpectedValues": {},
+    "documentSection": "2.2"
+  },
+  {
+    "folder": "04 - Any logged-in user",
+    "name": "Change password - wrong current password",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/account/change-password",
+    "expectedStatus": 400,
+    "expectedMessage": "400 \"Your current password is incorrect.\"",
+    "expectedMessageContains": "Your current password is incorrect.",
+    "keyExpectedValues": {},
+    "documentSection": "2.3"
+  },
+  {
+    "folder": "04 - Any logged-in user",
+    "name": "Product catalog",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/products/catalog",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 item(s) in the catalog.\"",
+    "expectedMessageContains": "item(s) in the catalog",
+    "keyExpectedValues": {},
+    "documentSection": "5.10"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "Create purchase request (to approve)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-requests",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Request PR-2026-0001 was submitted for approval. Total: 625.00.\"",
+    "expectedMessageContains": "was submitted for approval",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "8.1"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "Create purchase request (to update and cancel)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-requests",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Request PR-2026-0001 was submitted for approval. Total: 625.00.\"",
+    "expectedMessageContains": "was submitted for approval",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "8.1"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "Create purchase request (to reject)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-requests",
+    "expectedStatus": 201,
+    "expectedMessage": "\"Request PR-2026-0001 was submitted for approval. Total: 625.00.\"",
+    "expectedMessageContains": "was submitted for approval",
+    "keyExpectedValues": {
+      "data": "<number>"
+    },
+    "documentSection": "8.1"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "My requests",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-requests/mine?status=Pending",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 request(s).\"",
+    "expectedMessageContains": "request(s)",
+    "keyExpectedValues": {},
+    "documentSection": "8.4"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "My request by id",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/purchase-requests/mine/{{requestApproveId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request details.\"",
+    "expectedMessageContains": "Request details.",
+    "keyExpectedValues": {
+      "data.status": "Pending"
+    },
+    "documentSection": "8.5"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "Update purchase request",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/purchase-requests/{{requestCancelId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request PR-2026-0001 was updated. New total: 1,000.00.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "8.2"
+  },
+  {
+    "folder": "05 - Employee",
+    "name": "Cancel purchase request",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-requests/{{requestCancelId}}/cancel",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request PR-2026-0001 was cancelled.\"",
+    "expectedMessageContains": "was cancelled",
+    "keyExpectedValues": {},
+    "documentSection": "8.3"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Team pending requests",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/approvals/pending",
+    "expectedStatus": 200,
+    "expectedMessage": "\"1 request(s) waiting for your decision.\"",
+    "expectedMessageContains": "waiting for your decision",
+    "keyExpectedValues": {},
+    "documentSection": "9.1"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Team requests (paged)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/approvals/team?page=1&pageSize=10",
+    "expectedStatus": 200,
+    "expectedMessage": "",
+    "expectedMessageContains": "request(s); page",
+    "keyExpectedValues": {},
+    "documentSection": ""
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Get request for approval",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/approvals/{{requestApproveId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request details.\"",
+    "expectedMessageContains": "Request details.",
+    "keyExpectedValues": {},
+    "documentSection": "9.2"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Approve request",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/approvals/{{requestApproveId}}/approve",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request PR-2026-0001 from Anil Sharma was approved.\"",
+    "expectedMessageContains": "was approved",
+    "keyExpectedValues": {},
+    "documentSection": "9.3"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Reject request",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/approvals/{{requestRejectId}}/reject",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Request PR-2026-0001 from Anil Sharma was rejected.\"",
+    "expectedMessageContains": "was rejected",
+    "keyExpectedValues": {},
+    "documentSection": "9.4"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "My decisions",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/approvals/my-decisions",
+    "expectedStatus": 200,
+    "expectedMessage": "\"4 decision(s).\"",
+    "expectedMessageContains": "decision(s)",
+    "keyExpectedValues": {},
+    "documentSection": "9.5"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "My team",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users/my-team",
+    "expectedStatus": 200,
+    "expectedMessage": "\"3 team member(s).\"",
+    "expectedMessageContains": "team member(s)",
+    "keyExpectedValues": {},
+    "documentSection": "3.7"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Update team member (test Employee)",
+    "method": "PUT",
+    "url": "{{baseUrl}}/api/users/my-team/{{createdEmployeeId}}",
+    "expectedStatus": 200,
+    "expectedMessage": "\"Anil Sharma was updated.\"",
+    "expectedMessageContains": "was updated",
+    "keyExpectedValues": {},
+    "documentSection": "3.8"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Deactivate team member (test Employee)",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/users/{{createdEmployeeId}}/deactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User 5 is deactivated.\"",
+    "expectedMessageContains": "is deactivated",
+    "keyExpectedValues": {},
+    "documentSection": "3.5"
+  },
+  {
+    "folder": "06 - Manager",
+    "name": "Reactivate team member (test Employee)",
+    "method": "PATCH",
+    "url": "{{baseUrl}}/api/users/{{createdEmployeeId}}/reactivate",
+    "expectedStatus": 200,
+    "expectedMessage": "\"User 5 is active.\"",
+    "expectedMessageContains": "is active",
+    "keyExpectedValues": {},
+    "documentSection": "3.6"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "Employee calls a SystemAdmin endpoint (GET /api/users)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Your role is not allowed",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 403)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "Manager calls an InventoryAdmin endpoint (GET /api/categories)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/categories",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Your role is not allowed",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 403)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "InventoryAdmin calls a Manager endpoint (GET /api/approvals/pending)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/approvals/pending",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Your role is not allowed",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 403)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "SystemAdmin calls an Employee endpoint (POST /api/purchase-requests)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-requests",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Your role is not allowed",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 403)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "Employee calls an InventoryAdmin endpoint (GET /api/stock/reorder-list)",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/stock/reorder-list",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Your role is not allowed",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 403)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "Employee calls set-preferred (role checked only in the service)",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/products/offers/{{offerId}}/set-preferred",
+    "expectedStatus": 403,
+    "expectedMessage": "",
+    "expectedMessageContains": "Only a InventoryAdmin",
+    "keyExpectedValues": {},
+    "documentSection": ""
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "No token: GET /api/account/profile",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/account/profile",
+    "expectedStatus": 401,
+    "expectedMessage": "",
+    "expectedMessageContains": "Please log in",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 401)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "No token: GET /api/users",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/users",
+    "expectedStatus": 401,
+    "expectedMessage": "",
+    "expectedMessageContains": "Please log in",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 401)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "No token: POST /api/purchase-orders",
+    "method": "POST",
+    "url": "{{baseUrl}}/api/purchase-orders",
+    "expectedStatus": 401,
+    "expectedMessage": "",
+    "expectedMessageContains": "Please log in",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 401)"
+  },
+  {
+    "folder": "07 - Negative",
+    "name": "Invalid token: GET /api/products/catalog",
+    "method": "GET",
+    "url": "{{baseUrl}}/api/products/catalog",
+    "expectedStatus": 401,
+    "expectedMessage": "",
+    "expectedMessageContains": "",
+    "keyExpectedValues": {},
+    "documentSection": "0 (Status 401)"
+  }
+]

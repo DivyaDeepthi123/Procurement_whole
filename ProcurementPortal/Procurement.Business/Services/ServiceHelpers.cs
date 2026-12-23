@@ -24,6 +24,43 @@ internal static class ServiceHelpers
         return actor;
     }
 
+    // Deactivating a product, a supplier or one supplier's offer cancels every Pending purchase request with a
+    // line for it, with the reason saved on the request. Stock was never issued for a Pending request, so
+    // nothing goes back to stock. Call inside the caller's transaction, before saving the deactivation.
+    // productId only: that product; supplierId only: that supplier; both: that supplier's offer of the product.
+    // Returns how many requests were cancelled.
+    public static async Task<int> CancelPendingRequestsContainingAsync(
+        IUnitOfWork uow,
+        int? productId,
+        int? supplierId,
+        DateTime now
+    )
+    {
+        var requests = await uow.PurchaseRequests.GetPendingContainingAsync(productId, supplierId);
+        var cancelled = 0;
+        foreach (var request in requests)
+        {
+            var line = request.Items.First(i =>
+                (productId == null || i.ProductId == productId) && (supplierId == null || i.SupplierId == supplierId)
+            );
+            var what = (productId, supplierId) switch
+            {
+                (null, _) => $"Supplier {line.Supplier.SupplierName}",
+                (_, null) => $"'{line.Product.ProductName}'",
+                _ => $"'{line.Product.ProductName}' from {line.Supplier.SupplierName}",
+            };
+            var reason =
+                $"Cancelled automatically: {what} was deactivated, so this request can no longer be approved. Please raise a new request.";
+            if (await uow.PurchaseRequests.TryCancelPendingAsync(request.RequestId, reason, now))
+                cancelled++;
+        }
+        return cancelled;
+    }
+
+    // " 2 pending purchase request(s) that contained it were cancelled." or "" when none.
+    public static string CancelledRequestsNote(int cancelled) =>
+        cancelled > 0 ? $" {cancelled} pending purchase request(s) that contained it were cancelled." : string.Empty;
+
     // Trimmed, with runs of spaces inside collapsed to one: "  Steel   Pipe " -> "Steel Pipe".
     public static string CleanText(string? value) =>
         string.Join(' ', (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

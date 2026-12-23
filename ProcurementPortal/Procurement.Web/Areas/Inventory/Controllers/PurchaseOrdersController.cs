@@ -121,7 +121,7 @@ public class PurchaseOrdersController : PortalController
         }
 
         var model = new PurchaseOrderFormViewModel { SupplierId = supplierId };
-        await FillLinesAsync(model, existing: null);
+        await FillLinesAsync(model);
         return View("Form", model);
     }
 
@@ -147,58 +147,36 @@ public class PurchaseOrdersController : PortalController
             ModelState.AddModelError(string.Empty, result.Message);
         }
 
-        await FillLinesAsync(model, existing: null, keepQuantities: true);
+        await FillLinesAsync(model, keepQuantities: true);
         return View("Form", model);
     }
 
     // ---------------------------------------------------------------- Edit (Ordered only)
 
+    // Editing is the "Edit quantities" pop-up on the order's page; old links to the edit page land there.
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
-    {
-        var order = await _orders.GetPurchaseOrderByIdAsync(ActorId, id);
-        if (order.Status != PurchaseOrderStatuses.Ordered)
-        {
-            Error($"Purchase order {order.OrderNumber} is {order.Status} and can no longer be changed.");
-            return RedirectToAction(nameof(Details), new { id });
-        }
+    public IActionResult Edit(int id) => RedirectToAction(nameof(Details), new { id });
 
-        var model = new PurchaseOrderFormViewModel
-        {
-            PurchaseOrderId = id,
-            OrderNumber = order.OrderNumber,
-            SupplierId = order.SupplierId,
-        };
-        await FillLinesAsync(model, order);
-        return View("Form", model);
-    }
-
+    // Posted by the "Edit quantities" pop-up: the new quantity of each line on the order (0 removes the line).
     [HttpPost]
     public async Task<IActionResult> Edit(int id, PurchaseOrderFormViewModel model)
     {
-        var order = await _orders.GetPurchaseOrderByIdAsync(ActorId, id);
-        model.PurchaseOrderId = id;
-        model.OrderNumber = order.OrderNumber;
-        model.SupplierId = order.SupplierId;
-
         var items = ToItems(model);
         if (ModelState.IsValid && items.Count > 0)
         {
-            var result = await _orders.UpdatePurchaseOrderAsync(
-                ActorId,
-                id,
-                new PurchaseOrderDto.Update { Items = items }
+            ShowResult(
+                await _orders.UpdatePurchaseOrderAsync(ActorId, id, new PurchaseOrderDto.Update { Items = items })
             );
-            if (result.Success || result.Error == ServiceErrors.NotFound)
-            {
-                ShowResult(result);
-                return RedirectToAction(nameof(Details), new { id });
-            }
-            ModelState.AddModelError(string.Empty, result.Message);
+        }
+        else
+        {
+            Error(
+                ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault()
+                    ?? "Enter a quantity for at least one product."
+            );
         }
 
-        await FillLinesAsync(model, order, keepQuantities: true);
-        return View("Form", model);
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     // ---------------------------------------------------------------- Status changes
@@ -276,10 +254,22 @@ public class PurchaseOrdersController : PortalController
         return Back();
     }
 
+    // Lines whose offer can no longer be ordered (offer, product or supplier deactivated since it was added)
+    // are flagged; placing the cart would refuse that supplier's order.
     [HttpGet]
-    public IActionResult Cart()
+    public async Task<IActionResult> Cart()
     {
-        return View(new CartViewModel { Lines = PurchaseCart.Get(HttpContext.Session) });
+        var lines = PurchaseCart.Get(HttpContext.Session);
+        var unavailable = new HashSet<int>();
+        if (lines.Count > 0)
+        {
+            var orderable = (await _orders.GetReorderProductsAsync(ActorId, onlyLow: false))
+                .SelectMany(p => p.Offers)
+                .Select(o => o.ProductSupplierId)
+                .ToHashSet();
+            unavailable = lines.Where(l => !orderable.Contains(l.ProductSupplierId)).Select(l => l.ProductSupplierId).ToHashSet();
+        }
+        return View(new CartViewModel { Lines = lines, Unavailable = unavailable });
     }
 
     // One cart line's quantity. The cart page posts it on its own when a quantity is changed.
@@ -379,43 +369,15 @@ public class PurchaseOrdersController : PortalController
         return items;
     }
 
-    // The supplier's orderable products (active offer, active product) with this supplier's stock and reorder
-    // level; when editing, also the order's own lines (locked price, quantity received so far).
-    private async Task FillLinesAsync(
-        PurchaseOrderFormViewModel model,
-        PurchaseOrderDto.Details? existing,
-        bool keepQuantities = false
-    )
+    // The supplier's orderable products (active offer, active product) with this supplier's stock.
+    private async Task FillLinesAsync(PurchaseOrderFormViewModel model, bool keepQuantities = false)
     {
         var supplier = await _suppliers.GetSupplierByIdAsync(ActorId, model.SupplierId!.Value);
         model.SupplierName = supplier.SupplierName;
-        var stock = supplier.Products.GroupBy(o => o.ProductId).ToDictionary(g => g.Key, g => g.First());
         var posted = model.Lines.GroupBy(l => l.ProductId).ToDictionary(g => g.Key, g => g.First().Quantity);
 
         var lines = new List<OrderLineInput>();
-        foreach (var item in existing?.Items ?? new())
-        {
-            stock.TryGetValue(item.ProductId, out var p);
-            lines.Add(
-                new OrderLineInput
-                {
-                    ProductId = item.ProductId,
-                    ProductName = item.ProductName,
-                    SKU = item.SKU,
-                    Price = item.UnitPrice,
-                    LockedPrice = true,
-                    QuantityReceived = item.QuantityReceived,
-                    AvailableQuantity = p?.QuantityInStock ?? 0,
-                    Quantity = item.QuantityOrdered,
-                }
-            );
-        }
-
-        foreach (
-            var offer in supplier.Products.Where(o =>
-                o.IsActive && o.ProductIsActive && lines.All(l => l.ProductId != o.ProductId)
-            )
-        )
+        foreach (var offer in supplier.Products.Where(o => o.IsActive && o.ProductIsActive))
         {
             lines.Add(
                 new OrderLineInput
@@ -434,6 +396,6 @@ public class PurchaseOrdersController : PortalController
             foreach (var line in lines)
                 line.Quantity = posted.GetValueOrDefault(line.ProductId);
 
-        model.Lines = lines.OrderByDescending(l => l.LockedPrice).ThenBy(l => l.ProductName).ToList();
+        model.Lines = lines.OrderBy(l => l.ProductName).ToList();
     }
 }

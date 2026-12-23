@@ -48,16 +48,22 @@ public class RequestsController : PortalController
     // ---------------------------------------------------------------- Create
 
     // offer: a ProductSupplierId picked in the catalog, to start the first line with.
+    // fromCart: start with the items in the request cart (Cart > Continue to request).
     [HttpGet]
-    public async Task<IActionResult> Create(int? offer)
+    public async Task<IActionResult> Create(int? offer, bool fromCart = false)
     {
+        var cart = fromCart ? RequestCart.Get(HttpContext.Session) : new();
+        if (fromCart && cart.Count == 0)
+            return RedirectToAction("Index", "Cart");
+
         var model = new RequestFormViewModel
         {
             RequiredDate = DateTime.Today.AddDays(7),
-            Items =
-            {
-                new RequestLineInput { ProductSupplierId = offer, Quantity = 1 },
-            },
+            FromCart = fromCart,
+            Items = fromCart
+                ? cart.Select(l => new RequestLineInput { ProductSupplierId = l.ProductSupplierId, Quantity = l.Quantity })
+                    .ToList()
+                : new() { new RequestLineInput { ProductSupplierId = offer, Quantity = 1 } },
         };
         await FillOffersAsync(model);
         return View("Form", model);
@@ -80,6 +86,8 @@ public class RequestsController : PortalController
             );
             if (result.Success)
             {
+                if (model.FromCart)
+                    RequestCart.Save(HttpContext.Session, new()); // the cart became this request
                 Success(result.Message);
                 return RedirectToAction(nameof(Details), new { id = result.Data });
             }
@@ -90,7 +98,7 @@ public class RequestsController : PortalController
         return View("Form", model);
     }
 
-    // ---------------------------------------------------------------- Edit (Pending only: the lines)
+    // ---------------------------------------------------------------- Edit (Pending only: the lines and description)
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -127,16 +135,15 @@ public class RequestsController : PortalController
         model.RequestId = id;
         model.RequestNumber = request.RequestNumber;
         model.RequiredDate = request.RequiredDate.ToDateTime(TimeOnly.MinValue);
-        model.Description = request.Description;
         ModelState.Remove(nameof(model.RequiredDate));
-        ModelState.Remove(nameof(model.Description));
 
         if (ModelState.IsValid)
         {
             var result = await _requests.UpdateRequestAsync(
                 ActorId,
                 id,
-                new PurchaseRequestDto.Update { Items = model.ToItems() }
+                // An empty description box removes the description ("" rather than null, which would keep it).
+                new PurchaseRequestDto.Update { Items = model.ToItems(), Description = model.Description ?? string.Empty }
             );
             if (result.Success)
             {

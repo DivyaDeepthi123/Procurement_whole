@@ -1,0 +1,134 @@
+@model RequestCartViewModel
+@{
+    ViewData["Title"] = "Cart";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Cart</h1>
+    </div>
+</div>
+
+@if (!Model.Lines.Any())
+{
+    <div class="card">
+        <partial name="_EmptyState"
+                 model="@(new EmptyStateModel("Your cart is empty", null, "Browse the catalog", Url.Action("Index", "Catalog")))" />
+    </div>
+}
+else
+{
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            Some items in your cart can't be requested right now. Remove them to continue.
+        </div>
+    }
+    <div class="card mb-4">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Supplier</th>
+                        <th class="text-end">Unit price</th>
+                        <th class="text-end" style="width:9rem">Quantity</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Lines.OrderBy(l => l.ProductName))
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@l.ProductName</span>
+                                <div class="small text-muted">@l.SKU</div>
+                                @if (Model.Problems.TryGetValue(l.ProductSupplierId, out var problem))
+                                {
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mt-1">@problem</span>
+                                }
+                            </td>
+                            <td>@l.SupplierName</td>
+                            <td class="text-end">@l.UnitPrice.ToString("N2")</td>
+                            <td class="text-end">
+                                <input type="number" name="quantity" form="qty-@l.ProductSupplierId"
+                                       value="@l.Quantity" min="1" max="100000" step="1" required data-cart-qty
+                                       class="form-control form-control-sm text-end" aria-label="Quantity of @l.ProductName" />
+                            </td>
+                            <td class="text-end" data-cart-line-total data-price="@l.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">@l.Total.ToString("N2")</td>
+                            <td class="table-actions">
+                                <button type="submit" form="remove-@l.ProductSupplierId"
+                                        class="btn btn-sm btn-outline-danger">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @foreach (var l in Model.Lines)
+    {
+        <form asp-action="Update" method="post" id="qty-@l.ProductSupplierId" class="d-none">
+            <input type="hidden" name="productSupplierId" value="@l.ProductSupplierId" />
+        </form>
+        <form asp-action="Remove" method="post" id="remove-@l.ProductSupplierId" class="d-none">
+            <input type="hidden" name="productSupplierId" value="@l.ProductSupplierId" />
+        </form>
+    }
+    <form asp-action="Empty" method="post" id="emptyCartForm" class="d-none"
+          data-confirm="Remove everything from the cart?"
+          data-confirm-title="Empty cart"
+          data-confirm-button="Empty cart"></form>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <div class="fw-semibold">Estimated total: @Model.Total.ToString("N2")</div>
+        <div class="d-flex gap-2">
+            <button type="submit" form="emptyCartForm" class="btn btn-outline-danger">Empty cart</button>
+            <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Add more items</a>
+            @if (Model.Problems.Count > 0)
+            {
+                <button type="button" class="btn btn-primary" disabled
+                        title="Remove the items that can't be requested first">Continue to request</button>
+            }
+            else
+            {
+                <a asp-controller="Requests" asp-action="Create" asp-route-fromCart="true" class="btn btn-primary"
+                   title="Add the required date and description, then submit for approval">Continue to request</a>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Cart quantities: the line total follows as you type, and the quantity is saved on its own
+        // a moment after you stop changing it (or at once on Enter / leaving the box).
+        $(function () {
+            function money(n) {
+                return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            var timers = {};
+            function save(input) {
+                clearTimeout(timers[input.form.id]);
+                var qty = parseInt(input.value, 10);
+                if (!(qty >= 1) || String(qty) === input.defaultValue) { return; }
+                if (input.form.requestSubmit) { input.form.requestSubmit(); } else { input.form.submit(); }
+            }
+            $('[data-cart-qty]')
+                .on('input', function () {
+                    var input = this;
+                    var qty = parseInt(input.value, 10);
+                    var $total = $(input).closest('tr').find('[data-cart-line-total]');
+                    $total.text(qty >= 1 ? money(parseFloat($total.data('price')) * qty) : '–');
+                    clearTimeout(timers[input.form.id]);
+                    timers[input.form.id] = setTimeout(function () { save(input); }, 800);
+                })
+                .on('change', function () { save(this); })
+                .on('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); save(this); }
+                });
+        });
+    </script>
+}

@@ -19,7 +19,7 @@
 <div class="page-header">
     <div>
         <h1>@(Model.IsEdit ? $"Edit {Model.RequestNumber}" : "New purchase request")</h1>
-        <p class="subtitle">@(Model.IsEdit ? "Change the items while the request is still pending. Lines already on the request keep their original price." : "Choose items from the catalog. Prices are locked when you submit.")</p>
+        <p class="subtitle">@(Model.IsEdit ? "Change the items or the description while the request is still pending. Lines already on the request keep their original price." : "Choose items from the catalog. Prices are locked when you submit.")</p>
     </div>
 </div>
 
@@ -33,6 +33,7 @@
 else
 {
     <form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.RequestId" method="post" novalidate>
+        <input type="hidden" asp-for="FromCart" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
         @if (ViewData.ModelState.TryGetValue("Items", out var itemsEntry) && itemsEntry.Errors.Count > 0)
         {
@@ -60,20 +61,13 @@ else
                 </div>
                 <div class="col-md-8">
                     <label asp-for="Description" class="form-label"></label>
-                    @if (Model.IsEdit)
-                    {
-                        <textarea class="form-control" rows="2" disabled>@Model.Description</textarea>
-                    }
-                    else
-                    {
-                        <textarea asp-for="Description"
-                                  class="form-control"
-                                  rows="2"
-                                  maxlength="500"
-                                  placeholder="What are the items for?">
-                        </textarea>
-                        <span asp-validation-for="Description" class="field-validation-error"></span>
-                    }
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="2"
+                              maxlength="500"
+                              placeholder="What are the items for?">
+                    </textarea>
+                    <span asp-validation-for="Description" class="field-validation-error"></span>
                 </div>
             </div>
         </div>
@@ -120,8 +114,8 @@ else
         <div class="d-flex gap-2 mt-4">
             <button type="submit"
                     class="btn btn-primary">@(Model.IsEdit ? "Save changes" : "Submit for approval")</button>
-            <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.RequestId }) : Url.Action("Index"))"
-               class="btn btn-outline-secondary">Discard</a>
+            <a href="@(Model.IsEdit ? Url.Action("Details", new { id = Model.RequestId }) : Model.FromCart ? Url.Action("Index", "Cart") : Url.Action("Index"))"
+               class="btn btn-outline-secondary">@(Model.FromCart ? "Back to cart" : "Discard")</a>
         </div>
     </form>
 }

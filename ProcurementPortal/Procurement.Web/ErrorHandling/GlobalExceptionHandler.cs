@@ -62,6 +62,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
             return true;
 
+        // UseExceptionHandler("/Home/Error") has already changed Request.Path to /Home/Error before this runs,
+        // so the address the client called comes from IExceptionHandlerPathFeature.
+        var originalPath = context.Features.Get<IExceptionHandlerPathFeature>()?.Path;
+        if (!string.IsNullOrEmpty(originalPath)
+            && new PathString(originalPath).StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            // An API call answers with JSON here; nothing is re-executed, so put the real address back
+            // (it is the ProblemDetails "instance" and the path in the log).
+            context.Request.Path = originalPath;
+        }
+
         var isApi = ApiAuth.IsApiRequest(context);
         var error = Classify(exception, context, isApi);
         var traceId = ApiProblem.TraceId(context);

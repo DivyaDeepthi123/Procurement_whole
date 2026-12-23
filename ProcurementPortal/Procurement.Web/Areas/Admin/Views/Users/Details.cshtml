@@ -37,7 +37,7 @@
             if (Model.IsActive)
             {
                 <form asp-action="Deactivate" asp-route-id="@Model.UserId" method="post"
-                      data-confirm="Deactivate @Model.FullName? They will no longer be able to sign in."
+                      data-confirm="Deactivate @Model.FullName? They will no longer be able to sign in.@(Model.RoleName == "Employee" ? " Their pending purchase requests will be cancelled." : "")"
                       data-confirm-title="Deactivate user"
                       data-confirm-button="Deactivate">
                     <button type="submit" class="btn btn-outline-danger">Deactivate</button>

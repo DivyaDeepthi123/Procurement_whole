@@ -36,6 +36,15 @@ public interface IPurchaseRequestRepository : IRepository<PurchaseRequest>
     // database: a tracked copy is not updated.
     Task<bool> TryChangeStatusAsync(int requestId, string fromStatus, string toStatus, DateTime updatedAt);
 
+    // Pending requests (not tracked, with Items, each with Product and Supplier) that have a line for the
+    // product and/or supplier: productId only, supplierId only, or both (one supplier's offer of a product).
+    Task<List<PurchaseRequest>> GetPendingContainingAsync(int? productId, int? supplierId);
+
+    // Cancels a request with a reason (saved in ApprovalComments) only if it is still Pending, as ONE SQL
+    // statement, so a request approved a moment earlier is never cancelled. Returns false if it was no longer
+    // Pending. Takes part in the unit of work's open transaction, if any.
+    Task<bool> TryCancelPendingAsync(int requestId, string reason, DateTime cancelledAt);
+
     // Highest number for the year (e.g. "PR-2026-0042"), or null. Used to generate the next one.
     Task<string?> GetLatestRequestNumberAsync(string prefix);
 

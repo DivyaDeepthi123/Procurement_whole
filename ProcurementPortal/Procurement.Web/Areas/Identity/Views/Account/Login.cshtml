@@ -18,7 +18,11 @@
                     <span asp-validation-for="Username" class="field-validation-error"></span>
                 </div>
                 <div class="mb-4">
-                    <label asp-for="Password" class="form-label"></label>
+                    <div class="d-flex justify-content-between align-items-baseline">
+                        <label asp-for="Password" class="form-label"></label>
+                        @* Placeholder only: password reset is not implemented yet. *@
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none">Forgot password?</button>
+                    </div>
                     <input asp-for="Password" class="form-control" autocomplete="current-password" />
                     <span asp-validation-for="Password" class="field-validation-error"></span>
                 </div>

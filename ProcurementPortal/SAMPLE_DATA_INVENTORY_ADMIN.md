@@ -508,7 +508,7 @@ GET https://localhost:7223/api/stock/reorder-list
 GET https://localhost:7223/api/purchase-orders/reorder-suggestions
 ```
 
-Only the Heavy Duty Stapler should appear (stock 0, reorder level 5), from Sri Lakshmi Stationers. The suggested quantity is 5 × 2 − 0 = **10**.
+Only the Heavy Duty Stapler should appear (stock 0, reorder level 5), from Sri Lakshmi Stationers.
 
 **Catalog** (what employees will see)
 

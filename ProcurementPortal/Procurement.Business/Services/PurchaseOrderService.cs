@@ -137,6 +137,10 @@ public class PurchaseOrderService : IPurchaseOrderService
             return ServiceResult.Conflict(
                 $"Purchase order {order.OrderNumber} is {order.Status} and can no longer be changed."
             );
+        if (!order.Supplier.IsActive)
+            return ServiceResult.Conflict(
+                $"Supplier {order.Supplier.SupplierName} is inactive, so purchase order {order.OrderNumber} can't be changed. Reactivate the supplier or cancel the order."
+            );
 
         // The supplier stays the same: lines are always checked against the order's own supplier.
         var (lines, linesError) = await LoadLinesAsync(order.Supplier, dto.Items);
@@ -297,6 +301,10 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (order.Status != PurchaseOrderStatuses.Ordered)
             return ServiceResult.Conflict(
                 $"Purchase order {order.OrderNumber} is {order.Status}; only Ordered orders can be received."
+            );
+        if (!order.Supplier.IsActive)
+            return ServiceResult.Conflict(
+                $"Supplier {order.Supplier.SupplierName} is inactive, so purchase order {order.OrderNumber} can't be received. Reactivate the supplier or cancel the order."
             );
 
         // What is still due on each line: everything, minus anything already received (older partial receipts).
@@ -494,7 +502,6 @@ public class PurchaseOrderService : IPurchaseOrderService
                         AvailableQuantity = ps.QuantityInStock,
                         ReorderLevel = ps.Product.ReorderLevel,
                         ProductAvailableQuantity = ps.Product.AvailableQuantity,
-                        SuggestedQuantity = SuggestedFor(ps.Product),
                     })
                     .ToList(),
             })
@@ -533,7 +540,6 @@ public class PurchaseOrderService : IPurchaseOrderService
                             SupplierPrice = ps.SupplierPrice,
                             IsPreferred = ps.IsPreferred,
                             QuantityInStock = ps.QuantityInStock,
-                            SuggestedQuantity = SuggestedFor(product),
                         })
                         .ToList(),
                 };
@@ -543,10 +549,6 @@ public class PurchaseOrderService : IPurchaseOrderService
     }
 
     // ================================================================ Helpers
-
-    // How many to order: (product reorder level x 2) - total stock, never below 1 (so 1 when not low).
-    private static int SuggestedFor(Product product) =>
-        Math.Max(1, product.ReorderLevel * 2 - product.AvailableQuantity);
 
     // Each posted line with its product and the supplier's offer for it.
     // Checks: at least one line, quantity above 0, no product listed twice, every product exists.

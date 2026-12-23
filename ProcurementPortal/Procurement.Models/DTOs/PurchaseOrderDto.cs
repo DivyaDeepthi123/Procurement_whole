@@ -100,9 +100,6 @@ public static class PurchaseOrderDto
         public decimal SupplierPrice { get; set; }
         public bool IsPreferred { get; set; }
         public int QuantityInStock { get; set; }
-
-        // For the product: (product reorder level x 2) - total stock, never below 1.
-        public int SuggestedQuantity { get; set; }
     }
 
     // ---- An offer of this supplier for a product whose total stock is below the product reorder level.
@@ -120,8 +117,5 @@ public static class PurchaseOrderDto
 
         // The product's total stock over all its suppliers.
         public int ProductAvailableQuantity { get; set; }
-
-        // For the product: (product reorder level x 2) - product total stock, never below 1.
-        public int SuggestedQuantity { get; set; }
     }
 }

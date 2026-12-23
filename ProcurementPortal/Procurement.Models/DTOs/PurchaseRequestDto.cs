@@ -37,6 +37,10 @@ public static class PurchaseRequestDto
     {
         [MinLength(1)]
         public List<ItemInput> Items { get; set; } = new();
+
+        // New description. Left out (null): the description stays as it is. Empty: the description is removed.
+        [MaxLength(500)]
+        public string? Description { get; set; }
     }
 
     // ---- Request list row.

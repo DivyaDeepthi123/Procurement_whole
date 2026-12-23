@@ -207,8 +207,13 @@ public class SupplierService : ISupplierService
 
         // Its offers stay as they are; the catalog hides offers from inactive suppliers.
         supplier.IsActive = active;
+
+        // Deactivating also cancels the Pending requests with any item from this supplier; both commit together.
+        await using var transaction = await _uow.BeginTransactionAsync();
+        var cancelled = active ? 0 : await CancelPendingRequestsContainingAsync(_uow, null, supplierId, DateTime.Now);
         if (await TrySaveAsync(_uow, _logger) is { } saveError3)
             return ServiceResult.Conflict(saveError3);
+        await transaction.CommitAsync();
 
         _logger.LogInformation(
             "User {ActorId} {Action} supplier {SupplierId}.",
@@ -216,7 +221,9 @@ public class SupplierService : ISupplierService
             active ? "reactivated" : "deactivated",
             supplierId
         );
-        return ServiceResult.Ok($"'{supplier.SupplierName}' was {(active ? "reactivated" : "deactivated")}.");
+        return ServiceResult.Ok(
+            $"'{supplier.SupplierName}' was {(active ? "reactivated" : "deactivated")}.{CancelledRequestsNote(cancelled)}"
+        );
     }
 
     private static SupplierFields Clean(

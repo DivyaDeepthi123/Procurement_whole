@@ -9,7 +9,7 @@
         <h1>Suppliers</h1>
         <p class="subtitle">Companies you buy products from</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">New supplier</a>
+    <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-2" title="Add a new supplier"><partial name="_IconPlus" />New supplier</a>
 </div>
 
 <form method="get" asp-action="Index" class="filter-bar row g-2 align-items-end" data-auto-submit>
@@ -73,7 +73,7 @@
                                 @if (s.IsActive)
                                 {
                                     <form asp-action="Deactivate" asp-route-id="@s.SupplierId" method="post"
-                                          data-confirm="Deactivate @s.SupplierName? Its offers will no longer appear in the employee catalog and no new orders can be placed with it."
+                                          data-confirm="Deactivate @s.SupplierName? Its offers will no longer appear in the employee catalog and no new orders can be placed with it. Any pending purchase requests with items from this supplier will be cancelled."
                                           data-confirm-title="Deactivate supplier" data-confirm-button="Deactivate">
                                         <input type="hidden" name="returnUrl" value="@returnUrl" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>

@@ -1,0 +1,3941 @@
+{
+  "info": {
+    "_postman_id": "a96954d6-2572-5184-9588-dcfe8912e42d",
+    "name": "Procurement Portal API",
+    "description": "Every JSON API endpoint of Procurement.Web, grouped by the role in its [Authorize(Roles = ...)]. Run order: 00 - Login, then the folders in order, then 07 - Negative. See README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Login",
+      "description": "Run first. One login per role; each saves its token into its own collection variable.",
+      "item": [
+        {
+          "name": "Login - SystemAdmin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh suffix for every run, so names, SKUs and emails created by this run never clash with earlier runs.",
+                  "pm.collectionVariables.set(\"runId\", Date.now().toString().slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has token\", function () { pm.expect(body.data).to.have.property(\"token\"); });",
+                  "pm.test(\"data has expiresAtUtc\", function () { pm.expect(body.data).to.have.property(\"expiresAtUtc\"); });",
+                  "pm.test(\"data has mustChangePassword\", function () { pm.expect(body.data).to.have.property(\"mustChangePassword\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has role\", function () { pm.expect(body.data).to.have.property(\"role\"); });",
+                  "pm.test(\"Role is SystemAdmin\", function () { pm.expect(body.data && body.data.role).to.eql(\"SystemAdmin\"); });",
+                  "pm.test(\"Password already changed (mustChangePassword is false; otherwise every other call returns 403)\", function () { pm.expect(body.data && body.data.mustChangePassword).to.eql(false); });",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set(\"adminToken\", body.data.token);",
+                  "    pm.collectionVariables.set(\"adminUserId\", body.data.userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as the SystemAdmin and saves the JWT into {{adminToken}} and the user id into {{adminUserId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login - InventoryAdmin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has token\", function () { pm.expect(body.data).to.have.property(\"token\"); });",
+                  "pm.test(\"data has expiresAtUtc\", function () { pm.expect(body.data).to.have.property(\"expiresAtUtc\"); });",
+                  "pm.test(\"data has mustChangePassword\", function () { pm.expect(body.data).to.have.property(\"mustChangePassword\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has role\", function () { pm.expect(body.data).to.have.property(\"role\"); });",
+                  "pm.test(\"Role is InventoryAdmin\", function () { pm.expect(body.data && body.data.role).to.eql(\"InventoryAdmin\"); });",
+                  "pm.test(\"Password already changed (mustChangePassword is false; otherwise every other call returns 403)\", function () { pm.expect(body.data && body.data.mustChangePassword).to.eql(false); });",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set(\"inventoryAdminToken\", body.data.token);",
+                  "    pm.collectionVariables.set(\"inventoryAdminUserId\", body.data.userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as the InventoryAdmin and saves the JWT into {{inventoryAdminToken}} and the user id into {{inventoryAdminUserId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{inventoryAdminUsername}}\",\n  \"password\": \"{{inventoryAdminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login - Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has token\", function () { pm.expect(body.data).to.have.property(\"token\"); });",
+                  "pm.test(\"data has expiresAtUtc\", function () { pm.expect(body.data).to.have.property(\"expiresAtUtc\"); });",
+                  "pm.test(\"data has mustChangePassword\", function () { pm.expect(body.data).to.have.property(\"mustChangePassword\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has role\", function () { pm.expect(body.data).to.have.property(\"role\"); });",
+                  "pm.test(\"Role is Manager\", function () { pm.expect(body.data && body.data.role).to.eql(\"Manager\"); });",
+                  "pm.test(\"Password already changed (mustChangePassword is false; otherwise every other call returns 403)\", function () { pm.expect(body.data && body.data.mustChangePassword).to.eql(false); });",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set(\"managerToken\", body.data.token);",
+                  "    pm.collectionVariables.set(\"managerUserId\", body.data.userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as the Manager and saves the JWT into {{managerToken}} and the user id into {{managerUserId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{managerUsername}}\",\n  \"password\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login - Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has token\", function () { pm.expect(body.data).to.have.property(\"token\"); });",
+                  "pm.test(\"data has expiresAtUtc\", function () { pm.expect(body.data).to.have.property(\"expiresAtUtc\"); });",
+                  "pm.test(\"data has mustChangePassword\", function () { pm.expect(body.data).to.have.property(\"mustChangePassword\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has role\", function () { pm.expect(body.data).to.have.property(\"role\"); });",
+                  "pm.test(\"Role is Employee\", function () { pm.expect(body.data && body.data.role).to.eql(\"Employee\"); });",
+                  "pm.test(\"Password already changed (mustChangePassword is false; otherwise every other call returns 403)\", function () { pm.expect(body.data && body.data.mustChangePassword).to.eql(false); });",
+                  "if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set(\"employeeToken\", body.data.token);",
+                  "    pm.collectionVariables.set(\"employeeUserId\", body.data.userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as the Employee and saves the JWT into {{employeeToken}} and the user id into {{employeeUserId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "01 - Public",
+      "description": "Endpoints that need no token (only login). No auth.",
+      "item": [
+        {
+          "name": "Login - wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 401\", function () { pm.expect(body.status).to.eql(401); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Invalid username or password.\", function () { pm.expect(body.detail).to.include(\"Invalid username or password.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "The only endpoint without login is POST /api/auth/login. A wrong password must give 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"Wrong-Password-1!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login - missing fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Validation errors are listed\", function () { pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "[Required] Username and Password: model validation answers 400 with an errors object.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "02 - SystemAdmin",
+      "description": "Endpoints with [Authorize(Roles = SystemAdmin)] (and SystemAdmin,Manager). Bearer {{adminToken}}.",
+      "item": [
+        {
+          "name": "List users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions user(s)\", function () { pm.expect(body.message).to.include(\"user(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List users - filtered",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"Every user is an active Employee\", function () { (body.data || []).forEach(function (u) { pm.expect(u.roleId).to.eql(4); pm.expect(u.isActive).to.eql(true); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?roleId=4&isActive=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "roleId",
+                  "value": "4"
+                },
+                {
+                  "key": "isActive",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create user - Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has temporaryPassword\", function () { pm.expect(body.data).to.have.property(\"temporaryPassword\"); });",
+                  "pm.test(\"Role is Manager and reports to the SystemAdmin\", function () { pm.expect(body.data.roleName).to.eql(\"Manager\"); pm.expect(String(body.data.managerId)).to.eql(String(pm.collectionVariables.get(\"adminUserId\"))); });",
+                  "pm.test(\"Must change the temporary password\", function () { pm.expect(body.data.mustChangePassword).to.eql(true); });",
+                  "if (body.data) { pm.collectionVariables.set(\"createdManagerId\", body.data.userId); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "Creates a test Manager (roleId 3). Managers always report to the SystemAdmin; managerId is ignored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Mgr{{runId}}\",\n  \"email\": \"pm.mgr.{{runId}}@techwave.com\",\n  \"roleId\": 3,\n  \"managerId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create user - Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has temporaryPassword\", function () { pm.expect(body.data).to.have.property(\"temporaryPassword\"); });",
+                  "pm.test(\"data.managerId equals {{managerUserId}}\", function () { pm.expect(String(body.data && body.data.managerId)).to.eql(String(pm.collectionVariables.get(\"managerUserId\"))); });",
+                  "if (body.data) { pm.collectionVariables.set(\"createdEmployeeId\", body.data.userId); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "Creates a test Employee in the Manager account's team, so the Manager folder can edit, deactivate and reactivate it.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Emp{{runId}}\",\n  \"email\": \"pm.emp.{{runId}}@techwave.com\",\n  \"roleId\": 4,\n  \"managerId\": {{managerUserId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions User details.\", function () { pm.expect(body.message).to.include(\"User details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has email\", function () { pm.expect(body.data).to.have.property(\"email\"); });",
+                  "pm.test(\"data has roleName\", function () { pm.expect(body.data).to.have.property(\"roleName\"); });",
+                  "pm.test(\"data.userId equals {{createdEmployeeId}}\", function () { pm.expect(String(body.data && body.data.userId)).to.eql(String(pm.collectionVariables.get(\"createdEmployeeId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdEmployeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdEmployeeId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has lastName\", function () { pm.expect(body.data).to.have.property(\"lastName\"); });",
+                  "pm.test(\"Last name was changed\", function () { pm.expect(body.data.lastName).to.eql(\"Emp\" + pm.collectionVariables.get(\"runId\") + \"b\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdEmployeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdEmployeeId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Emp{{runId}}b\",\n  \"email\": \"pm.emp.{{runId}}@techwave.com\",\n  \"roleId\": 4,\n  \"managerId\": {{managerUserId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate user (test Manager)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions is deactivated\", function () { pm.expect(body.message).to.include(\"is deactivated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdManagerId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdManagerId}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactivate user (test Manager)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions is active\", function () { pm.expect(body.message).to.include(\"is active\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdManagerId}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdManagerId}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "All purchase requests (read only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions request(s)\", function () { pm.expect(body.message).to.include(\"request(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03 - InventoryAdmin",
+      "description": "Endpoints with [Authorize(Roles = InventoryAdmin)]. Bearer {{inventoryAdminToken}}. Creates the category, suppliers, product and stock the later folders use.",
+      "item": [
+        {
+          "name": "Create category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"categoryId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Postman Category {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions category(ies)\", function () { pm.expect(body.message).to.include(\"category(ies)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains categoryId = {{categoryId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.categoryId) === String(pm.collectionVariables.get(\"categoryId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Category details.\", function () { pm.expect(body.message).to.include(\"Category details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has categoryId\", function () { pm.expect(body.data).to.have.property(\"categoryId\"); });",
+                  "pm.test(\"data has categoryName\", function () { pm.expect(body.data).to.have.property(\"categoryName\"); });",
+                  "pm.test(\"data has productCount\", function () { pm.expect(body.data).to.have.property(\"productCount\"); });",
+                  "pm.test(\"data has isActive\", function () { pm.expect(body.data).to.have.property(\"isActive\"); });",
+                  "pm.test(\"data.categoryId equals {{categoryId}}\", function () { pm.expect(String(body.data && body.data.categoryId)).to.eql(String(pm.collectionVariables.get(\"categoryId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rename category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was renamed\", function () { pm.expect(body.message).to.include(\"was renamed\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Postman Category {{runId}} renamed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was deactivated\", function () { pm.expect(body.message).to.include(\"was deactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactivate category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was reactivated\", function () { pm.expect(body.message).to.include(\"was reactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"supplierId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierName\": \"Postman Supplier {{runId}}\",\n  \"contactPerson\": \"Suresh Rao\",\n  \"email\": \"sales{{runId}}@supplier.example\",\n  \"phone\": \"+91 98765 43210\",\n  \"address\": \"12 Market Road, Hyderabad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create second supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"supplier2Id\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers"
+              ]
+            },
+            "description": "Only supplierName is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierName\": \"Postman Supplier {{runId}} B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List suppliers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions supplier(s)\", function () { pm.expect(body.message).to.include(\"supplier(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains supplierId = {{supplierId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.supplierId) === String(pm.collectionVariables.get(\"supplierId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers?search=Postman Supplier {{runId}}&isActive=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Postman Supplier {{runId}}"
+                },
+                {
+                  "key": "isActive",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Supplier details.\", function () { pm.expect(body.message).to.include(\"Supplier details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has supplierId\", function () { pm.expect(body.data).to.have.property(\"supplierId\"); });",
+                  "pm.test(\"data has supplierName\", function () { pm.expect(body.data).to.have.property(\"supplierName\"); });",
+                  "pm.test(\"data has address\", function () { pm.expect(body.data).to.have.property(\"address\"); });",
+                  "pm.test(\"data has createdAt\", function () { pm.expect(body.data).to.have.property(\"createdAt\"); });",
+                  "pm.test(\"data has products\", function () { pm.expect(body.data).to.have.property(\"products\"); });",
+                  "pm.test(\"data.supplierId equals {{supplierId}}\", function () { pm.expect(String(body.data && body.data.supplierId)).to.eql(String(pm.collectionVariables.get(\"supplierId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers",
+                "{{supplierId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers",
+                "{{supplierId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierName\": \"Postman Supplier {{runId}}\",\n  \"contactPerson\": \"Suresh Rao\",\n  \"email\": \"sales{{runId}}@supplier.example\",\n  \"phone\": \"+91 90000 11111\",\n  \"address\": \"12 Market Road, Hyderabad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was deactivated\", function () { pm.expect(body.message).to.include(\"was deactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplier2Id}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers",
+                "{{supplier2Id}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactivate supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was reactivated\", function () { pm.expect(body.message).to.include(\"was reactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplier2Id}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suppliers",
+                "{{supplier2Id}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was created\", function () { pm.expect(body.message).to.include(\"was created\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"productId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Postman Product {{runId}}\",\n  \"sku\": \"PM-{{runId}}\",\n  \"categoryId\": {{categoryId}},\n  \"reorderLevel\": 10,\n  \"suppliers\": [\n    {\n      \"supplierId\": {{supplierId}},\n      \"supplierPrice\": 125.0,\n      \"isPreferred\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions product(s)\", function () { pm.expect(body.message).to.include(\"product(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains productId = {{productId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.productId) === String(pm.collectionVariables.get(\"productId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=PM-{{runId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "PM-{{runId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Product details.\", function () { pm.expect(body.message).to.include(\"Product details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has productId\", function () { pm.expect(body.data).to.have.property(\"productId\"); });",
+                  "pm.test(\"data has sku\", function () { pm.expect(body.data).to.have.property(\"sku\"); });",
+                  "pm.test(\"data has availableQuantity\", function () { pm.expect(body.data).to.have.property(\"availableQuantity\"); });",
+                  "pm.test(\"data has suppliers\", function () { pm.expect(body.data).to.have.property(\"suppliers\"); });",
+                  "pm.test(\"data.availableQuantity is 0\", function () { pm.expect(body.data && body.data.availableQuantity).to.eql(0); });",
+                  "const offer = (body.data && body.data.suppliers || []).find(function (s) { return String(s.supplierId) === String(pm.collectionVariables.get(\"supplierId\")); });",
+                  "pm.test(\"The supplier offer is there and preferred\", function () { pm.expect(offer).to.be.an(\"object\"); pm.expect(offer.isPreferred).to.eql(true); });",
+                  "if (offer) { pm.collectionVariables.set(\"offerId\", offer.productSupplierId); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Saves the offer of the first supplier into {{offerId}} (the employee requests from it)."
+          }
+        },
+        {
+          "name": "Update product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Raises the reorder level to 20, so after receiving 12 units the product shows on the reorder lists.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Postman Product {{runId}}\",\n  \"sku\": \"PM-{{runId}}\",\n  \"categoryId\": {{categoryId}},\n  \"reorderLevel\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add supplier to product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was added\", function () { pm.expect(body.message).to.include(\"was added\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"offer2Id\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}/suppliers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}",
+                "suppliers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": {{supplier2Id}},\n  \"supplierPrice\": 118.0,\n  \"isPreferred\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update offer price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions price was updated\", function () { pm.expect(body.message).to.include(\"price was updated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/offers/{{offer2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "offers",
+                "{{offer2Id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierPrice\": 119.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set preferred offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions preferred supplier\", function () { pm.expect(body.message).to.include(\"preferred supplier\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/offers/{{offer2Id}}/set-preferred",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "offers",
+                "{{offer2Id}}",
+                "set-preferred"
+              ]
+            },
+            "description": "NOTE: this action has no [Authorize(Roles = InventoryAdmin)] attribute; only the service enforces the role. Not in API_ENDPOINTS.md."
+          }
+        },
+        {
+          "name": "Deactivate supplier offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was deactivated\", function () { pm.expect(body.message).to.include(\"was deactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/offers/{{offer2Id}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "offers",
+                "{{offer2Id}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Deactivate product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was deactivated\", function () { pm.expect(body.message).to.include(\"was deactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactivate product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was reactivated\", function () { pm.expect(body.message).to.include(\"was reactivated\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create purchase order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was placed\", function () { pm.expect(body.message).to.include(\"was placed\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"purchaseOrderId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": {{supplierId}},\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantityOrdered\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List purchase orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions purchase order(s)\", function () { pm.expect(body.message).to.include(\"purchase order(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains purchaseOrderId = {{purchaseOrderId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.purchaseOrderId) === String(pm.collectionVariables.get(\"purchaseOrderId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders?status=Ordered&supplierId={{supplierId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Ordered"
+                },
+                {
+                  "key": "supplierId",
+                  "value": "{{supplierId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get purchase order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Purchase order details.\", function () { pm.expect(body.message).to.include(\"Purchase order details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has orderNumber\", function () { pm.expect(body.data).to.have.property(\"orderNumber\"); });",
+                  "pm.test(\"data has status\", function () { pm.expect(body.data).to.have.property(\"status\"); });",
+                  "pm.test(\"data has totalAmount\", function () { pm.expect(body.data).to.have.property(\"totalAmount\"); });",
+                  "pm.test(\"data has items\", function () { pm.expect(body.data).to.have.property(\"items\"); });",
+                  "pm.test(\"data.status is Ordered\", function () { pm.expect(body.data && body.data.status).to.eql(\"Ordered\"); });",
+                  "pm.test(\"data.totalAmount is 1250\", function () { pm.expect(body.data && body.data.totalAmount).to.eql(1250); });",
+                  "pm.test(\"One line, nothing received yet\", function () { pm.expect(body.data.items).to.have.lengthOf(1); pm.expect(body.data.items[0].quantityReceived).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders",
+                "{{purchaseOrderId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update purchase order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders",
+                "{{purchaseOrderId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantityOrdered\": 12\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Receive purchase order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions 12 unit(s) added to stock\", function () { pm.expect(body.message).to.include(\"12 unit(s) added to stock\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders",
+                "{{purchaseOrderId}}",
+                "receive"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create second purchase order (to cancel)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was placed\", function () { pm.expect(body.message).to.include(\"was placed\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"purchaseOrder2Id\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": {{supplierId}},\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantityOrdered\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel purchase order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was cancelled\", function () { pm.expect(body.message).to.include(\"was cancelled\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrder2Id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders",
+                "{{purchaseOrder2Id}}",
+                "cancel"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reorder suggestions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions supplier(s) with products to reorder\", function () { pm.expect(body.message).to.include(\"supplier(s) with products to reorder\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains supplierId = {{supplierId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.supplierId) === String(pm.collectionVariables.get(\"supplierId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/reorder-suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders",
+                "reorder-suggestions"
+              ]
+            },
+            "description": "The product has 12 in stock and reorder level 20, so its supplier must be listed."
+          }
+        },
+        {
+          "name": "Stock reorder list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions below the reorder level\", function () { pm.expect(body.message).to.include(\"below the reorder level\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains productId = {{productId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.productId) === String(pm.collectionVariables.get(\"productId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stock/reorder-list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "reorder-list"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Stock transactions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions transaction(s)\", function () { pm.expect(body.message).to.include(\"transaction(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"The receipt is recorded as StockIn of 12\", function () { pm.expect((body.data || []).some(function (t) { return t.transactionType === \"StockIn\" && t.quantity === 12; })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stock/transactions?productId={{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "transactions"
+              ],
+              "query": [
+                {
+                  "key": "productId",
+                  "value": "{{productId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{inventoryAdminToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04 - Any logged-in user",
+      "description": "Endpoints with no role in [Authorize]: any logged-in user may call them (account, catalog). Run as the Employee: Bearer {{employeeToken}}.",
+      "item": [
+        {
+          "name": "Get my profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Your profile.\", function () { pm.expect(body.message).to.include(\"Your profile.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has userId\", function () { pm.expect(body.data).to.have.property(\"userId\"); });",
+                  "pm.test(\"data has username\", function () { pm.expect(body.data).to.have.property(\"username\"); });",
+                  "pm.test(\"data has email\", function () { pm.expect(body.data).to.have.property(\"email\"); });",
+                  "pm.test(\"data has roleName\", function () { pm.expect(body.data).to.have.property(\"roleName\"); });",
+                  "pm.test(\"data.userId equals {{employeeUserId}}\", function () { pm.expect(String(body.data && body.data.userId)).to.eql(String(pm.collectionVariables.get(\"employeeUserId\"))); });",
+                  "if (body.data) {",
+                  "    pm.collectionVariables.set(\"profileFirstName\", body.data.firstName);",
+                  "    pm.collectionVariables.set(\"profileLastName\", body.data.lastName);",
+                  "    pm.collectionVariables.set(\"profileEmail\", body.data.email);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profile"
+              ]
+            },
+            "description": "Saves the current name and email so the next request can send them back unchanged."
+          }
+        },
+        {
+          "name": "Update my profile (same values)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Your profile was updated.\", function () { pm.expect(body.message).to.include(\"Your profile was updated.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has email\", function () { pm.expect(body.data).to.have.property(\"email\"); });",
+                  "pm.test(\"data.email equals {{profileEmail}}\", function () { pm.expect(String(body.data && body.data.email)).to.eql(String(pm.collectionVariables.get(\"profileEmail\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profile"
+              ]
+            },
+            "description": "Sends the values just read, so the account is left as it was.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"{{profileFirstName}}\",\n  \"lastName\": \"{{profileLastName}}\",\n  \"email\": \"{{profileEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change password - wrong current password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 400\", function () { pm.expect(body.status).to.eql(400); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your current password is incorrect.\", function () { pm.expect(body.detail).to.include(\"Your current password is incorrect.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "change-password"
+              ]
+            },
+            "description": "Exercises the endpoint without changing the real password (a successful change would invalidate the saved credentials).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Not-The-Password-1!\",\n  \"newPassword\": \"NewPass@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Product catalog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions item(s) in the catalog\", function () { pm.expect(body.message).to.include(\"item(s) in the catalog\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains productSupplierId = {{offerId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.productSupplierId) === String(pm.collectionVariables.get(\"offerId\")); })).to.be.true; });",
+                  "const item = (body.data || []).find(function (x) { return String(x.productSupplierId) === String(pm.collectionVariables.get(\"offerId\")); });",
+                  "pm.test(\"The new offer is in stock\", function () { pm.expect(item && item.inStock).to.eql(true); });",
+                  "pm.test(\"The stock quantity is never shown\", function () { (body.data || []).forEach(function (x) { pm.expect(x).to.not.have.property(\"quantityInStock\"); pm.expect(x).to.not.have.property(\"availableQuantity\"); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "catalog"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{employeeToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05 - Employee",
+      "description": "Endpoints with [Authorize(Roles = Employee)]. Bearer {{employeeToken}}. The Employee account must report to the Manager account.",
+      "item": [
+        {
+          "name": "Create purchase request (to approve)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// requiredDate can't be in the past: two weeks from today, as yyyy-MM-dd.",
+                  "const d = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"requiredDate\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was submitted for approval\", function () { pm.expect(body.message).to.include(\"was submitted for approval\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"requestApproveId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests"
+              ]
+            },
+            "description": "The Manager folder approves this one. Prices are copied from the offer and locked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requiredDate\": \"{{requiredDate}}\",\n  \"description\": \"Postman request to approve {{runId}}\",\n  \"items\": [\n    {\n      \"productSupplierId\": {{offerId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create purchase request (to update and cancel)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// requiredDate can't be in the past: two weeks from today, as yyyy-MM-dd.",
+                  "const d = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"requiredDate\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was submitted for approval\", function () { pm.expect(body.message).to.include(\"was submitted for approval\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"requestCancelId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests"
+              ]
+            },
+            "description": "Updated and cancelled below. Prices are copied from the offer and locked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requiredDate\": \"{{requiredDate}}\",\n  \"description\": \"Postman request to update and cancel {{runId}}\",\n  \"items\": [\n    {\n      \"productSupplierId\": {{offerId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create purchase request (to reject)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// requiredDate can't be in the past: two weeks from today, as yyyy-MM-dd.",
+                  "const d = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"requiredDate\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was submitted for approval\", function () { pm.expect(body.message).to.include(\"was submitted for approval\"); });",
+                  "pm.test(\"data is the new id (a number)\", function () { pm.expect(body.data).to.be.a(\"number\"); });",
+                  "if (typeof body.data === \"number\") { pm.collectionVariables.set(\"requestRejectId\", body.data); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests"
+              ]
+            },
+            "description": "The Manager folder rejects this one. Prices are copied from the offer and locked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requiredDate\": \"{{requiredDate}}\",\n  \"description\": \"Postman request to reject {{runId}}\",\n  \"items\": [\n    {\n      \"productSupplierId\": {{offerId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions request(s)\", function () { pm.expect(body.message).to.include(\"request(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains requestId = {{requestApproveId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.requestId) === String(pm.collectionVariables.get(\"requestApproveId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests/mine?status=Pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Pending"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "My request by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Request details.\", function () { pm.expect(body.message).to.include(\"Request details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has requestNumber\", function () { pm.expect(body.data).to.have.property(\"requestNumber\"); });",
+                  "pm.test(\"data has status\", function () { pm.expect(body.data).to.have.property(\"status\"); });",
+                  "pm.test(\"data has estimatedTotal\", function () { pm.expect(body.data).to.have.property(\"estimatedTotal\"); });",
+                  "pm.test(\"data has items\", function () { pm.expect(body.data).to.have.property(\"items\"); });",
+                  "pm.test(\"data.status is Pending\", function () { pm.expect(body.data && body.data.status).to.eql(\"Pending\"); });",
+                  "pm.test(\"data.estimatedTotal is 125\", function () { pm.expect(body.data && body.data.estimatedTotal).to.eql(125); });",
+                  "pm.test(\"data.employeeId equals {{employeeUserId}}\", function () { pm.expect(String(body.data && body.data.employeeId)).to.eql(String(pm.collectionVariables.get(\"employeeUserId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests/mine/{{requestApproveId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests",
+                "mine",
+                "{{requestApproveId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update purchase request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests/{{requestCancelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests",
+                "{{requestCancelId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productSupplierId\": {{offerId}},\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel purchase request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was cancelled\", function () { pm.expect(body.message).to.include(\"was cancelled\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests/{{requestCancelId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests",
+                "{{requestCancelId}}",
+                "cancel"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{employeeToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "06 - Manager",
+      "description": "Endpoints with [Authorize(Roles = Manager)] (and SystemAdmin,Manager). Bearer {{managerToken}}. Runs after the Employee folder, which raises the requests to decide.",
+      "item": [
+        {
+          "name": "Team pending requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions waiting for your decision\", function () { pm.expect(body.message).to.include(\"waiting for your decision\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains requestId = {{requestApproveId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.requestId) === String(pm.collectionVariables.get(\"requestApproveId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "pending"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Team requests (paged)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions request(s); page\", function () { pm.expect(body.message).to.include(\"request(s); page\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has items\", function () { pm.expect(body.data).to.have.property(\"items\"); });",
+                  "pm.test(\"data has page\", function () { pm.expect(body.data).to.have.property(\"page\"); });",
+                  "pm.test(\"data has pageSize\", function () { pm.expect(body.data).to.have.property(\"pageSize\"); });",
+                  "pm.test(\"data has totalCount\", function () { pm.expect(body.data).to.have.property(\"totalCount\"); });",
+                  "pm.test(\"data has totalPages\", function () { pm.expect(body.data).to.have.property(\"totalPages\"); });",
+                  "pm.test(\"data.page is 1\", function () { pm.expect(body.data && body.data.page).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/team?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "team"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Not in API_ENDPOINTS.md."
+          }
+        },
+        {
+          "name": "Get request for approval",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions Request details.\", function () { pm.expect(body.message).to.include(\"Request details.\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has requestNumber\", function () { pm.expect(body.data).to.have.property(\"requestNumber\"); });",
+                  "pm.test(\"data has status\", function () { pm.expect(body.data).to.have.property(\"status\"); });",
+                  "pm.test(\"data has items\", function () { pm.expect(body.data).to.have.property(\"items\"); });",
+                  "pm.test(\"data.requestId equals {{requestApproveId}}\", function () { pm.expect(String(body.data && body.data.requestId)).to.eql(String(pm.collectionVariables.get(\"requestApproveId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/{{requestApproveId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "{{requestApproveId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Approve request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was approved\", function () { pm.expect(body.message).to.include(\"was approved\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/{{requestApproveId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "{{requestApproveId}}",
+                "approve"
+              ]
+            },
+            "description": "Approval also takes the items out of stock.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comments\": \"Approved by the Postman run.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was rejected\", function () { pm.expect(body.message).to.include(\"was rejected\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/{{requestRejectId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "{{requestRejectId}}",
+                "reject"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comments\": \"Rejected by the Postman run.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My decisions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions decision(s)\", function () { pm.expect(body.message).to.include(\"decision(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains requestId = {{requestApproveId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.requestId) === String(pm.collectionVariables.get(\"requestApproveId\")); })).to.be.true; });",
+                  "const approved = (body.data || []).find(function (r) { return String(r.requestId) === String(pm.collectionVariables.get(\"requestApproveId\")); });",
+                  "pm.test(\"The approved request shows as Approved\", function () { pm.expect(approved && approved.status).to.eql(\"Approved\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/my-decisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "my-decisions"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "My team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions team member(s)\", function () { pm.expect(body.message).to.include(\"team member(s)\"); });",
+                  "pm.test(\"data is a list\", function () { pm.expect(body.data).to.be.an(\"array\"); });",
+                  "pm.test(\"List contains userId = {{employeeUserId}}\", function () { pm.expect((body.data || []).some(function (x) { return String(x.userId) === String(pm.collectionVariables.get(\"employeeUserId\")); })).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-team",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-team"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update team member (test Employee)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions was updated\", function () { pm.expect(body.message).to.include(\"was updated\"); });",
+                  "pm.test(\"data is an object\", function () { pm.expect(body.data).to.be.an(\"object\"); });",
+                  "pm.test(\"data has lastName\", function () { pm.expect(body.data).to.have.property(\"lastName\"); });",
+                  "pm.test(\"data.userId equals {{createdEmployeeId}}\", function () { pm.expect(String(body.data && body.data.userId)).to.eql(String(pm.collectionVariables.get(\"createdEmployeeId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-team/{{createdEmployeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-team",
+                "{{createdEmployeeId}}"
+              ]
+            },
+            "description": "Edits the test Employee the SystemAdmin folder created in this Manager's team.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Emp{{runId}}c\",\n  \"email\": \"pm.emp.{{runId}}@techwave.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate team member (test Employee)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions is deactivated\", function () { pm.expect(body.message).to.include(\"is deactivated\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdEmployeeId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdEmployeeId}}",
+                "deactivate"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reactivate team member (test Employee)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body has a message\", function () { pm.expect(body.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message mentions is active\", function () { pm.expect(body.message).to.include(\"is active\"); });",
+                  "pm.test(\"data is null\", function () { pm.expect(body.data).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{createdEmployeeId}}/reactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{createdEmployeeId}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{managerToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "07 - Negative",
+      "description": "Wrong role must give 403; no token or a bad token must give 401. Each request sets its own auth.",
+      "item": [
+        {
+          "name": "Employee calls a SystemAdmin endpoint (GET /api/users)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your role is not allowed\", function () { pm.expect(body.detail).to.include(\"Your role is not allowed\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employeeToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Manager calls an InventoryAdmin endpoint (GET /api/categories)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your role is not allowed\", function () { pm.expect(body.detail).to.include(\"Your role is not allowed\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "InventoryAdmin calls a Manager endpoint (GET /api/approvals/pending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your role is not allowed\", function () { pm.expect(body.detail).to.include(\"Your role is not allowed\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/approvals/pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "approvals",
+                "pending"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{inventoryAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "SystemAdmin calls an Employee endpoint (POST /api/purchase-requests)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your role is not allowed\", function () { pm.expect(body.detail).to.include(\"Your role is not allowed\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-requests"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requiredDate\": \"{{requiredDate}}\",\n  \"items\": [\n    {\n      \"productSupplierId\": {{offerId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Employee calls an InventoryAdmin endpoint (GET /api/stock/reorder-list)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Your role is not allowed\", function () { pm.expect(body.detail).to.include(\"Your role is not allowed\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stock/reorder-list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stock",
+                "reorder-list"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employeeToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Employee calls set-preferred (role checked only in the service)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 403\", function () { pm.expect(body.status).to.eql(403); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Only a InventoryAdmin\", function () { pm.expect(body.detail).to.include(\"Only a InventoryAdmin\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/offers/{{offerId}}/set-preferred",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "offers",
+                "{{offerId}}",
+                "set-preferred"
+              ]
+            },
+            "description": "No [Authorize(Roles)] on this action, so the token check lets it through; the service refuses (UnauthorizedAccessException -> 403).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employeeToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "No token: GET /api/account/profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 401\", function () { pm.expect(body.status).to.eql(401); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Please log in\", function () { pm.expect(body.detail).to.include(\"Please log in\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profile"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "No token: GET /api/users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 401\", function () { pm.expect(body.status).to.eql(401); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Please log in\", function () { pm.expect(body.detail).to.include(\"Please log in\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "No token: POST /api/purchase-orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 401\", function () { pm.expect(body.status).to.eql(401); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });",
+                  "pm.test(\"Detail mentions Please log in\", function () { pm.expect(body.detail).to.include(\"Please log in\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchase-orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": {{supplierId}},\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantityOrdered\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Invalid token: GET /api/products/catalog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Response time is under 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { }",
+                  "pm.test(\"Body is a ProblemDetails with status 401\", function () { pm.expect(body.status).to.eql(401); });",
+                  "pm.test(\"Body has a title and detail\", function () { pm.expect(body.title).to.be.a(\"string\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "catalog"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "not-a-real-token",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7223",
+      "type": "string"
+    },
+    {
+      "key": "adminUsername",
+      "value": "sadmin",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventoryAdminUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventoryAdminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managerUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managerPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeeUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeePassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventoryAdminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeeToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventoryAdminUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managerUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeeUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requiredDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supplierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supplier2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "offerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "offer2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "purchaseOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "purchaseOrder2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestApproveId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestCancelId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestRejectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdManagerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdEmployeeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileFirstName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileLastName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileEmail",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// ---- Expected results check (generated from expected-results.json; do not edit by hand).",
+          "// Runs after every request: finds this request's row and checks status, message text and key values.",
+          "const EXPECTED = [{\"name\":\"Login - SystemAdmin\",\"expectedStatus\":200,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{\"data.role\":\"SystemAdmin\"}},{\"name\":\"Login - InventoryAdmin\",\"expectedStatus\":200,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{\"data.role\":\"InventoryAdmin\"}},{\"name\":\"Login - Manager\",\"expectedStatus\":200,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{\"data.role\":\"Manager\"}},{\"name\":\"Login - Employee\",\"expectedStatus\":200,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{\"data.role\":\"Employee\"}},{\"name\":\"Login - wrong password\",\"expectedStatus\":401,\"expectedMessageContains\":\"Invalid username or password.\",\"keyExpectedValues\":{}},{\"name\":\"Login - missing fields\",\"expectedStatus\":400,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{}},{\"name\":\"List users\",\"expectedStatus\":200,\"expectedMessageContains\":\"user(s)\",\"keyExpectedValues\":{\"data\":\"<list>\"}},{\"name\":\"List users - filtered\",\"expectedStatus\":200,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{}},{\"name\":\"Create user - Manager\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{\"data.roleName\":\"Manager\",\"data.mustChangePassword\":true}},{\"name\":\"Create user - Employee\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{\"data.roleName\":\"Employee\",\"data.mustChangePassword\":true}},{\"name\":\"Get user\",\"expectedStatus\":200,\"expectedMessageContains\":\"User details.\",\"keyExpectedValues\":{}},{\"name\":\"Update user\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate user (test Manager)\",\"expectedStatus\":200,\"expectedMessageContains\":\"is deactivated\",\"keyExpectedValues\":{\"data\":null}},{\"name\":\"Reactivate user (test Manager)\",\"expectedStatus\":200,\"expectedMessageContains\":\"is active\",\"keyExpectedValues\":{\"data\":null}},{\"name\":\"All purchase requests (read only)\",\"expectedStatus\":200,\"expectedMessageContains\":\"request(s)\",\"keyExpectedValues\":{}},{\"name\":\"Create category\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"List categories\",\"expectedStatus\":200,\"expectedMessageContains\":\"category(ies)\",\"keyExpectedValues\":{}},{\"name\":\"Get category\",\"expectedStatus\":200,\"expectedMessageContains\":\"Category details.\",\"keyExpectedValues\":{}},{\"name\":\"Rename category\",\"expectedStatus\":200,\"expectedMessageContains\":\"was renamed\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate category\",\"expectedStatus\":200,\"expectedMessageContains\":\"was deactivated\",\"keyExpectedValues\":{}},{\"name\":\"Reactivate category\",\"expectedStatus\":200,\"expectedMessageContains\":\"was reactivated\",\"keyExpectedValues\":{}},{\"name\":\"Create supplier\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"Create second supplier\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{}},{\"name\":\"List suppliers\",\"expectedStatus\":200,\"expectedMessageContains\":\"supplier(s)\",\"keyExpectedValues\":{}},{\"name\":\"Get supplier\",\"expectedStatus\":200,\"expectedMessageContains\":\"Supplier details.\",\"keyExpectedValues\":{}},{\"name\":\"Update supplier\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate supplier\",\"expectedStatus\":200,\"expectedMessageContains\":\"was deactivated\",\"keyExpectedValues\":{}},{\"name\":\"Reactivate supplier\",\"expectedStatus\":200,\"expectedMessageContains\":\"was reactivated\",\"keyExpectedValues\":{}},{\"name\":\"Create product\",\"expectedStatus\":201,\"expectedMessageContains\":\"was created\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"List products\",\"expectedStatus\":200,\"expectedMessageContains\":\"product(s)\",\"keyExpectedValues\":{}},{\"name\":\"Get product\",\"expectedStatus\":200,\"expectedMessageContains\":\"Product details.\",\"keyExpectedValues\":{\"data.availableQuantity\":0}},{\"name\":\"Update product\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Add supplier to product\",\"expectedStatus\":201,\"expectedMessageContains\":\"was added\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"Update offer price\",\"expectedStatus\":200,\"expectedMessageContains\":\"price was updated\",\"keyExpectedValues\":{}},{\"name\":\"Set preferred offer\",\"expectedStatus\":200,\"expectedMessageContains\":\"preferred supplier\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate supplier offer\",\"expectedStatus\":200,\"expectedMessageContains\":\"was deactivated\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate product\",\"expectedStatus\":200,\"expectedMessageContains\":\"was deactivated\",\"keyExpectedValues\":{}},{\"name\":\"Reactivate product\",\"expectedStatus\":200,\"expectedMessageContains\":\"was reactivated\",\"keyExpectedValues\":{}},{\"name\":\"Create purchase order\",\"expectedStatus\":201,\"expectedMessageContains\":\"was placed\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"List purchase orders\",\"expectedStatus\":200,\"expectedMessageContains\":\"purchase order(s)\",\"keyExpectedValues\":{}},{\"name\":\"Get purchase order\",\"expectedStatus\":200,\"expectedMessageContains\":\"Purchase order details.\",\"keyExpectedValues\":{\"data.status\":\"Ordered\"}},{\"name\":\"Update purchase order\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Receive purchase order\",\"expectedStatus\":200,\"expectedMessageContains\":\"12 unit(s) added to stock\",\"keyExpectedValues\":{}},{\"name\":\"Create second purchase order (to cancel)\",\"expectedStatus\":201,\"expectedMessageContains\":\"was placed\",\"keyExpectedValues\":{}},{\"name\":\"Cancel purchase order\",\"expectedStatus\":200,\"expectedMessageContains\":\"was cancelled\",\"keyExpectedValues\":{}},{\"name\":\"Reorder suggestions\",\"expectedStatus\":200,\"expectedMessageContains\":\"supplier(s) with products to reorder\",\"keyExpectedValues\":{}},{\"name\":\"Stock reorder list\",\"expectedStatus\":200,\"expectedMessageContains\":\"below the reorder level\",\"keyExpectedValues\":{}},{\"name\":\"Stock transactions\",\"expectedStatus\":200,\"expectedMessageContains\":\"transaction(s)\",\"keyExpectedValues\":{}},{\"name\":\"Get my profile\",\"expectedStatus\":200,\"expectedMessageContains\":\"Your profile.\",\"keyExpectedValues\":{}},{\"name\":\"Update my profile (same values)\",\"expectedStatus\":200,\"expectedMessageContains\":\"Your profile was updated.\",\"keyExpectedValues\":{}},{\"name\":\"Change password - wrong current password\",\"expectedStatus\":400,\"expectedMessageContains\":\"Your current password is incorrect.\",\"keyExpectedValues\":{}},{\"name\":\"Product catalog\",\"expectedStatus\":200,\"expectedMessageContains\":\"item(s) in the catalog\",\"keyExpectedValues\":{}},{\"name\":\"Create purchase request (to approve)\",\"expectedStatus\":201,\"expectedMessageContains\":\"was submitted for approval\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"Create purchase request (to update and cancel)\",\"expectedStatus\":201,\"expectedMessageContains\":\"was submitted for approval\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"Create purchase request (to reject)\",\"expectedStatus\":201,\"expectedMessageContains\":\"was submitted for approval\",\"keyExpectedValues\":{\"data\":\"<number>\"}},{\"name\":\"My requests\",\"expectedStatus\":200,\"expectedMessageContains\":\"request(s)\",\"keyExpectedValues\":{}},{\"name\":\"My request by id\",\"expectedStatus\":200,\"expectedMessageContains\":\"Request details.\",\"keyExpectedValues\":{\"data.status\":\"Pending\"}},{\"name\":\"Update purchase request\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Cancel purchase request\",\"expectedStatus\":200,\"expectedMessageContains\":\"was cancelled\",\"keyExpectedValues\":{}},{\"name\":\"Team pending requests\",\"expectedStatus\":200,\"expectedMessageContains\":\"waiting for your decision\",\"keyExpectedValues\":{}},{\"name\":\"Team requests (paged)\",\"expectedStatus\":200,\"expectedMessageContains\":\"request(s); page\",\"keyExpectedValues\":{}},{\"name\":\"Get request for approval\",\"expectedStatus\":200,\"expectedMessageContains\":\"Request details.\",\"keyExpectedValues\":{}},{\"name\":\"Approve request\",\"expectedStatus\":200,\"expectedMessageContains\":\"was approved\",\"keyExpectedValues\":{}},{\"name\":\"Reject request\",\"expectedStatus\":200,\"expectedMessageContains\":\"was rejected\",\"keyExpectedValues\":{}},{\"name\":\"My decisions\",\"expectedStatus\":200,\"expectedMessageContains\":\"decision(s)\",\"keyExpectedValues\":{}},{\"name\":\"My team\",\"expectedStatus\":200,\"expectedMessageContains\":\"team member(s)\",\"keyExpectedValues\":{}},{\"name\":\"Update team member (test Employee)\",\"expectedStatus\":200,\"expectedMessageContains\":\"was updated\",\"keyExpectedValues\":{}},{\"name\":\"Deactivate team member (test Employee)\",\"expectedStatus\":200,\"expectedMessageContains\":\"is deactivated\",\"keyExpectedValues\":{}},{\"name\":\"Reactivate team member (test Employee)\",\"expectedStatus\":200,\"expectedMessageContains\":\"is active\",\"keyExpectedValues\":{}},{\"name\":\"Employee calls a SystemAdmin endpoint (GET /api/users)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Your role is not allowed\",\"keyExpectedValues\":{}},{\"name\":\"Manager calls an InventoryAdmin endpoint (GET /api/categories)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Your role is not allowed\",\"keyExpectedValues\":{}},{\"name\":\"InventoryAdmin calls a Manager endpoint (GET /api/approvals/pending)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Your role is not allowed\",\"keyExpectedValues\":{}},{\"name\":\"SystemAdmin calls an Employee endpoint (POST /api/purchase-requests)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Your role is not allowed\",\"keyExpectedValues\":{}},{\"name\":\"Employee calls an InventoryAdmin endpoint (GET /api/stock/reorder-list)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Your role is not allowed\",\"keyExpectedValues\":{}},{\"name\":\"Employee calls set-preferred (role checked only in the service)\",\"expectedStatus\":403,\"expectedMessageContains\":\"Only a InventoryAdmin\",\"keyExpectedValues\":{}},{\"name\":\"No token: GET /api/account/profile\",\"expectedStatus\":401,\"expectedMessageContains\":\"Please log in\",\"keyExpectedValues\":{}},{\"name\":\"No token: GET /api/users\",\"expectedStatus\":401,\"expectedMessageContains\":\"Please log in\",\"keyExpectedValues\":{}},{\"name\":\"No token: POST /api/purchase-orders\",\"expectedStatus\":401,\"expectedMessageContains\":\"Please log in\",\"keyExpectedValues\":{}},{\"name\":\"Invalid token: GET /api/products/catalog\",\"expectedStatus\":401,\"expectedMessageContains\":\"\",\"keyExpectedValues\":{}}];",
+          "const row = EXPECTED.find(function (r) { return r.name === pm.info.requestName; });",
+          "if (!row) {",
+          "    pm.test(\"Expected results: a row exists for this request\", function () { pm.expect.fail(\"No row named '\" + pm.info.requestName + \"' in expected-results.json\"); });",
+          "} else {",
+          "    let actual = {};",
+          "    try { actual = pm.response.json(); } catch (e) { }",
+          "    pm.test(\"Expected results: status \" + row.expectedStatus, function () { pm.response.to.have.status(row.expectedStatus); });",
+          "    if (row.expectedMessageContains) {",
+          "        pm.test(\"Expected results: message contains '\" + row.expectedMessageContains + \"'\", function () {",
+          "            pm.expect(String(actual.message || actual.detail || \"\")).to.include(row.expectedMessageContains);",
+          "        });",
+          "    }",
+          "    Object.keys(row.keyExpectedValues).forEach(function (path) {",
+          "        const want = row.keyExpectedValues[path];",
+          "        const got = path.split('.').reduce(function (o, k) { return o === null || o === undefined ? undefined : o[k]; }, actual);",
+          "        pm.test(\"Expected results: \" + path + \" is \" + JSON.stringify(want), function () {",
+          "            if (want === \"<number>\") { pm.expect(got).to.be.a(\"number\"); }",
+          "            else if (want === \"<list>\") { pm.expect(got).to.be.an(\"array\"); }",
+          "            else { pm.expect(got).to.eql(want); }",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ]
+}

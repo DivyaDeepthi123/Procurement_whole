@@ -25,7 +25,7 @@
         @if (p.IsActive)
         {
             <form asp-action="Deactivate" asp-route-id="@p.ProductId" method="post"
-                  data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog."
+                  data-confirm="Deactivate @p.ProductName? It will no longer appear in the employee catalog. Any pending purchase requests that contain it will be cancelled."
                   data-confirm-title="Deactivate product"
                   data-confirm-button="Deactivate">
                 <button type="submit" class="btn btn-outline-danger">Deactivate</button>
@@ -114,7 +114,7 @@
                                           asp-route-id="@p.ProductId"
                                           asp-route-offerId="@o.ProductSupplierId"
                                           method="post"
-                                          data-confirm="Stop buying @p.ProductName from @o.SupplierName? The offer will be removed from the catalog."
+                                          data-confirm="Stop buying @p.ProductName from @o.SupplierName? The offer will be removed from the catalog. Any pending purchase requests that contain it will be cancelled."
                                           data-confirm-title="Deactivate supplier offer"
                                           data-confirm-button="Deactivate">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
